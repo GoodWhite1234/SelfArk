@@ -1,6 +1,6 @@
 # Android virtual-device compatibility: test attempt record
 
-**Recorded:** 2026-12-28 04:08 UTC (12:08 China Standard Time)  
+**Last updated:** 2026-12-28 06:25 UTC (14:25 China Standard Time)  
 **Status:** Blocked before device boot. No Android runtime compatibility pass has been demonstrated.
 
 ## Release under test
@@ -28,6 +28,23 @@
 | [Pixel Tablet](https://github.com/GoodWhite1234/SelfArk/actions/runs/52217196109/job/161474483245) | 15 / 35 | Missing libpulse.so.0 (40 s) | Log capture still in progress |
 
 The run summary reported three of six jobs completed and three errors for exceeding the 25-minute job execution limit. These are infrastructure failures, not demonstrated defects in SelfArk, nor evidence that SelfArk is bug-free. In all six inspected jobs, the boot and install/UI steps showed zero elapsed time or had not run. At the time of review there were no verified installed or booted devices; no measured device properties, screen dimensions, security patch levels, or test artifact checks are available. Profile names in this table identify the intended virtual hardware, not actual device observations.
+
+### Run 3: single Android 15 reference profile
+
+[Run 3](https://github.com/GoodWhite1234/SelfArk/actions/runs/52234991425), workflow commit [07543b3](https://github.com/GoodWhite1234/SelfArk/commit/07543b30c14efb52edbc277dbf9bffd519fff7d6), completed with **Failure** in 1m 27s. This run targeted the released v0.3.1-test APK, Android 15 / API 35, and the intended Pixel 7 profile.
+
+| Stage | Observed result |
+|---|---|
+| Host/KVM and Linux runtime | Completed, 26 s |
+| SDK/image/executable preparation | Completed, 43 s; previous missing Linux dependency was no longer the blocking error |
+| Release APK verification step | Marked completed by Actions, 0 s; checksum output not independently inspected |
+| Boot/install/UI step | Failed, 5 s, exit 1; emulator 37.3.10.0, build 16970787, gfxstream |
+| Device installation, launch, April views and force-stop/relaunch | Not reached; no runtime pass |
+| Diagnostic artifact | [SelfArk-release-api35-pixel_7](https://github.com/GoodWhite1234/SelfArk/actions/runs/52234991425/artifacts/18025088916), 2.79 KB; listed by Actions, download did not complete during review |
+
+The [job log](https://github.com/GoodWhite1234/SelfArk/actions/runs/52234991425/job/161531164124#step:6:107) reports: `Unknown AVD name [SelfArkTest]` and no `SelfArkTest.ini` in `$HOME/.android/avd`. This is an AVD creation/discovery failure before Android boot, not an application crash. No device properties or UI evidence were collected. The next corrective step is to create the AVD in an explicit, shared `ANDROID_AVD_HOME`, verify its INI and configuration paths and `emulator -list-avds` before launching. Do not expand the matrix until the reference device actually starts and passes the app checks.
+
+The unpublished API 33 compatibility candidate now also rejects malformed unpaired UTF-16 surrogates before persisting JSON, with a host regression test. Core T01–T08, migration, build and signing checks passed; its APK has not been published or emulator-tested.
 
 ## Test scope and outstanding checks
 
