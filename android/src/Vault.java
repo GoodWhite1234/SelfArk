@@ -14,6 +14,11 @@ import javax.crypto.*;
 final class Vault extends SQLiteOpenHelper {
     private static final String ALIAS="selfark.local.1";
     Vault(Context c) { super(c,"vault.db",null,1); }
+    @Override public void onConfigure(SQLiteDatabase db) {
+        try(Cursor c=db.rawQuery("PRAGMA secure_delete=ON",null)) {
+            if(!c.moveToFirst() || c.getInt(0)!=1) throw new IllegalStateException();
+        }
+    }
     public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE vault(part INTEGER PRIMARY KEY, payload BLOB NOT NULL)");
     }

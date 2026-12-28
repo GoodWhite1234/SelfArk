@@ -7,7 +7,7 @@ import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import android.text.InputType;
-import app.selfark.local.R;
+import app.selfark.m3.R;
 import java.time.*;
 import java.util.*;
 import java.util.function.*;
@@ -235,7 +235,10 @@ public final class Main extends Activity {
         for(ObjectTag e:v.events())
             line((e.late()?"补录 · "+stamp(e.recordedAt())+" 写入，":"")+stamp(e.effectiveAt())
                 +(e.on()?" 启用 ":" 停用 ")+ark.tagName(e.tagId()),14);
-        if(!history && sample==null) button("更正标签与阶段",()->tags(id,v));
+        if(!history && sample==null) {
+            button("更正标签与阶段",()->tags(id,v));
+            button("删除此对象…",()->confirmDelete(id));
+        }
         line("候选 · "+v.pending().size(),18);
         for(Version p:v.pending()) {
             line(p.title()+" · "+p.text(),16);
@@ -301,14 +304,60 @@ public final class Main extends Activity {
             button("导出所见 Markdown",()->saveFile(text,"md"));
         });
     }
+    private void confirmDelete(String id) {
+        boolean opaque=ark.hasExtensions();
+        String warning="将移除此对象、所有历史版本、候选、标签关联及仅此对象使用的原话。"
+            +"共享原话由其他对象保留。已导出的文件和已分享内容不会被删除。此操作无法撤销。";
+        if(opaque) warning+="\n仓库含未知扩展，无法判断归属。继续将清除全部对象的扩展数据。如需保留，请取消。";
+        new AlertDialog.Builder(this).setTitle("删除 "+name(id)+"？").setMessage(warning)
+            .setNegativeButton("取消",null)
+            .setPositiveButton(opaque?"删除并清空全部扩展":"确认删除",(d,w)->guard(()->{
+                mutate(db->db.delete(id,opaque)); home(); notice("已从当前仓库删除");
+            })).show();
+    }
+    private void restoreFile(android.net.Uri uri) throws IOException {
+        if(sample!=null || !ark.empty()) throw new IllegalStateException();
+        final int limit=8*1024*1024;
+        String json;
+        try(InputStream in=getContentResolver().openInputStream(uri)) {
+            byte[] raw=in.readNBytes(limit+1);
+            if(raw.length>limit) { notice("测试版仅恢复不超过 8 MiB 的文件"); return; }
+            json=StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(raw)).toString();
+        }
+        boolean legacy=!((Map<?,?>)Json.parse(json)).containsKey("sha256");
+        String warning=legacy?"缺少校验值。仅当你确认这是自己的 M2 原始备份时才继续。"
+            :"校验值只能检测意外损坏，不能验证来源。请仅恢复自己的可信备份。";
+        new AlertDialog.Builder(this).setTitle(legacy?"兼容恢复旧版 JSON":"恢复 JSON 至空库")
+            .setMessage(warning+"将保留原有 ID、时间及未知扩展，验证失败不写入。")
+            .setNegativeButton("取消",null)
+            .setPositiveButton(legacy?"确认是旧版并恢复":"校验并恢复",(d,w)->guard(()->{
+                mutate(db->db.restore(json,legacy)); manage(); notice("恢复完成");
+            })).show();
+    }
     private void manage() {
         screen("我的仓库");
         line("机内仓库由 Android Keystore 保护。请勿输入真实隐私。当前 JSON 为明文，.selfark 加密备份尚未开放。",16);
         line("对象 "+ark.ids().size()+" · 原话 "+ark.originals().size()+" 条",18);
         line("内容类型\n"+String.join(" · ",KINDS),16);
         line("主题词表\n"+Arrays.stream(TERMS).map(x->x.split(" ")[0]).collect(Collectors.joining(" · ")),16);
-        line("在对象页更正标签。Markdown 在选段预览中导出。当前不支持恢复，卸载会清除本机仓库。",16);
-        button("导出全部 JSON",()->saveFile(ark.archive(),"json"));
+        line("在对象页更正标签。Markdown 在选段预览中导出。仅空库可恢复可信 JSON（最大 8 MiB）。卸载会清除本机仓库。",16);
+        button("导出全部 JSON",()->{
+            String json=ark.backup();
+            if(json.getBytes(StandardCharsets.UTF_8).length>8*1024*1024)
+                notice("超过此测试版的恢复上限，导出文件仍可自行读取");
+            saveFile(json,"json");
+        });
+        if(sample==null && !ark.empty()) button("清空本机仓库…",()->{
+            new AlertDialog.Builder(this).setTitle("清空自我方舟 M3？")
+                .setMessage("所有对象、共享原话、标签、历史和未知扩展都会删除。无法撤销。已另存的备份与 M2 仓库不受影响。")
+                .setNegativeButton("取消",null)
+                .setPositiveButton("永久清空 M3",(d,w)->guard(()->{
+                    mutate(Ark::clearAll); home(); notice("M3 仓库已清空");
+                })).show();
+        });
+        if(sample==null && ark.empty()) button("从 JSON 恢复至空库",()->
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),3));
     }
     private void saveFile(String text,String ext) {
         new AlertDialog.Builder(this).setTitle("明文导出")
@@ -323,8 +372,11 @@ public final class Main extends Activity {
         super.onActivityResult(code,result,data);
         String pending=export; export=null;
         if(result!=RESULT_OK || data==null || data.getData()==null) return;
+        if(!"content".equals(data.getData().getScheme())) { notice("请选择文档提供者"); return; }
         try {
-            if(code==1) {
+            if(code==3) {
+                restoreFile(data.getData());
+            } else if(code==1) {
                 try(InputStream in=getContentResolver().openInputStream(data.getData())) {
                     byte[] bytes=in.readNBytes(800001);
                     if(bytes.length>800000) throw new IOException();
