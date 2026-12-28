@@ -160,9 +160,9 @@ final class Flow {
     static List<Source> existing(Ark db,Input input) {
         List<Source> found=db.originals().stream().filter(s->input.request!=null &&
             input.request.equals(s.requestId()) && input.provider.equals(s.provider()))
-            .sorted(Comparator.comparingLong(Source::seq)).toList();
+            .sorted(Comparator.comparingLong(Source::seq)).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList));
         if (!found.isEmpty() && !found.stream().map(s->new Message(s.messageId(),s.speaker(),
-            s.rawText(),s.occurredAt())).toList().equals(input.messages)) throw new IllegalArgumentException("conflict");
+            s.rawText(),s.occurredAt())).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList)).equals(input.messages)) throw new IllegalArgumentException("conflict");
         return found;
     }
     static String ingest(Ark db,Input in,String object,String kind,String title,String aliases,
@@ -173,9 +173,9 @@ final class Flow {
             if (object!=null && !db.ids().contains(object)) throw new IllegalArgumentException();
             String id=object==null ? db.create(kind) : object;
             List<String> refs=in.messages.stream().map(m->db.source(in.provider,in.request,m.id,
-                m.role,m.text,m.time)).toList();
+                m.role,m.text,m.time)).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList));
             db.version(id,adopt ? Action.ADOPT : Action.PROPOSE,null,title,
-                Arrays.stream(aliases.split("[,\uFF0C]")).map(String::strip).filter(s->!s.isEmpty()).toList(),
+                Arrays.stream(aliases.split("[,\uFF0C]")).map(String::strip).filter(s->!s.isEmpty()).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList)),
                 text,reason,refs,effective);
             Map<String,Boolean> changes=new HashMap<>();
             for (String tag:topics) changes.put(db.label("Topic",tag),true);

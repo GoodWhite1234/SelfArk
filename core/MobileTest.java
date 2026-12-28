@@ -59,6 +59,8 @@ public class MobileTest {
         check(received.equals(List.of(out)) && out.contains(e1) && !out.contains("changed my mind") && out.length()<=300,"receiver");
         reject(()->preview(a,obj,march,march,v.id(),Set.copyOf(a.read(obj,now,now).current().sourceRefs()),300));
         check(Json.parse(Json.encode(raw+"🪐\n\"")).equals(raw+"🪐\n\""),"unicode");
+        reject(()->Json.encode("unpaired"+(char)0xd800));
+        reject(()->Json.encode("unpaired"+(char)0xdc00));
         System.out.println("PASS Both inputs, classification, corrections, retry, conflict, invalid input, links, unknown roles, preview, receipt and cancellation");
     }
 }

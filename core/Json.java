@@ -160,7 +160,14 @@ final class Json {
             return encode(m);
         }
         StringBuilder b=new StringBuilder("\"");
-        for (char c:x.toString().toCharArray()) {
+        String value=x.toString();
+        for (int i=0;i<value.length();i++) {
+            char c=value.charAt(i);
+            // Match the reader before Vault replaces a previously readable snapshot.
+            if (Character.isHighSurrogate(c) && (i+1==value.length() || !Character.isLowSurrogate(value.charAt(i+1))))
+                throw new IllegalArgumentException("Unpaired high surrogate");
+            if (Character.isLowSurrogate(c) && (i==0 || !Character.isHighSurrogate(value.charAt(i-1))))
+                throw new IllegalArgumentException("Unpaired low surrogate");
             if (c<32 || Character.isSurrogate(c)) b.append(String.format(Locale.ROOT,"\\u%04x",(int)c));
             else {
                 if (c=='"' || c=='\\') b.append('\\');

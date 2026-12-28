@@ -124,7 +124,7 @@ public final class Ark {
         List<Version> rows = versions.stream().filter(v -> v.objectId.equals(object)
             && visible(v.effectiveAt,v.recordedAt,t,k))
             .sorted(Comparator.comparing(Version::effectiveAt).thenComparing(Version::recordedAt)
-                .thenComparingLong(Version::seq)).toList();
+                .thenComparingLong(Version::seq)).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList));
         Set<String> closed = new HashSet<>(), ids = new HashSet<>(), used = new HashSet<>();
         for (Version v : rows) {
             ids.add(v.id);
@@ -134,7 +134,7 @@ public final class Ark {
         for (Version v : rows) {
             if (v.action == Action.DISMISS || (v.action == Action.PROPOSE && closed.contains(v.id)))
                 continue;
-            List<String> refs = v.sourceRefs.stream().filter(allowed::containsKey).toList();
+            List<String> refs = v.sourceRefs.stream().filter(allowed::containsKey).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList));
             used.addAll(refs);
             (v.action == Action.ADOPT ? history : pending).add(new Version(v.id,object,v.seq,
                 v.number,v.action,ids.contains(v.targetId) ? v.targetId : null,v.title,v.aliases,
@@ -145,7 +145,7 @@ public final class Ark {
             .sorted(Comparator.comparing(ObjectTag::effectiveAt).thenComparing(ObjectTag::recordedAt)
                 .thenComparingLong(ObjectTag::seq))
             .map(e -> new ObjectTag(e.id,object,e.tagId,e.on,e.effectiveAt,e.recordedAt,e.seq,
-                allowed.containsKey(e.sourceRef) ? e.sourceRef : null)).toList();
+                allowed.containsKey(e.sourceRef) ? e.sourceRef : null)).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList));
         Map<String,Tag> active = new HashMap<>();
         for (ObjectTag e : changes) {
             if (e.on) active.put(e.tagId,tags.get(e.tagId));
@@ -381,10 +381,10 @@ public final class Ark {
                 Action.valueOf((String)m.get("action")),
                 (String)m.get("targetId"),
                 (String)m.get("title"),
-                ((List<?>)m.get("aliases")).stream().map(String.class::cast).toList(),
+                ((List<?>)m.get("aliases")).stream().map(String.class::cast).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList)),
                 (String)m.get("text"),
                 (String)m.get("reason"),
-                ((List<?>)m.get("sourceRefs")).stream().map(String.class::cast).toList(),
+                ((List<?>)m.get("sourceRefs")).stream().map(String.class::cast).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList)),
                 instant(m.get("effectiveAt")),
                 instant(m.get("recordedAt")))));
             if (type==ObjectTag.class) result.add(type.cast(new ObjectTag(

@@ -50,12 +50,12 @@ public final class MemoryTools {
         return current(Tool.recall_at_time,id,at);
     }
     public List<Summary> get_history(String id, At at) {
-        return view(Tool.get_history,id,at).history().stream().map(MemoryTools::summary).toList();
+        return view(Tool.get_history,id,at).history().stream().map(MemoryTools::summary).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList));
     }
     public List<Label> list_tags(String id, At at) {
         return view(Tool.list_tags,id,at).tags().values().stream()
             .map(t -> new Label(t.id(),t.group(),t.name()))
-            .sorted(Comparator.comparing(Label::id)).toList();
+            .sorted(Comparator.comparing(Label::id)).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList));
     }
     public List<String> search_memory(String keyword, At at) {
         synchronized (ark) {
@@ -63,7 +63,7 @@ public final class MemoryTools {
             return scope.stream().filter(id -> permits(Tool.search_memory,id)).filter(id -> {
                 Ark.Version v = ark.read(id,at.t,at.k).current();
                 return v != null && (Flow.matches(v.title(),keyword) || Flow.matches(v.text(),keyword));
-            }).sorted().toList();
+            }).sorted().collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList));
         }
     }
     private String propose(Tool op, String id, String title, String text) {
