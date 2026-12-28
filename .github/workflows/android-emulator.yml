@@ -94,7 +94,15 @@ jobs:
           if grep -q 'not found' evidence/deps.txt; then exit 1; fi
           timeout 15 "$emu/emulator" -version
           timeout 15 "$emu/emulator" -accel-check
-          timeout 45 avdmanager create avd --force --name SelfArkTest --package "$image" --device "$PROFILE" <<< no
+          # avdmanager and emulator must see the same registry and data directory.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/selfark-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          timeout 45 avdmanager create avd --force --name SelfArkTest --path "$ANDROID_AVD_HOME/SelfArkTest.avd" --package "$image" --device "$PROFILE" <<< no | tee evidence/avd-create.txt
+          test -s "$ANDROID_AVD_HOME/SelfArkTest.ini" || { echo "Missing AVD registry file"; ls -la "$ANDROID_AVD_HOME"; exit 1; }
+          test -s "$ANDROID_AVD_HOME/SelfArkTest.avd/config.ini" || { echo "Missing AVD configuration"; exit 1; }
+          timeout 15 "$emu/emulator" -list-avds | tee evidence/avd-list.txt
+          grep -Fxq SelfArkTest evidence/avd-list.txt || { echo "Emulator cannot discover created AVD"; exit 1; }
       - name: Verify release or build local candidate
         shell: bash
         timeout-minutes: 3
@@ -115,6 +123,11 @@ jobs:
         run: |
           set -euo pipefail
           device() { timeout -k 3 12 adb -s "$ANDROID_SERIAL" "$@"; }
+          : "${ANDROID_AVD_HOME:?AVD registry path did not persist}"
+          test -s "$ANDROID_AVD_HOME/SelfArkTest.ini"
+          test -s "$ANDROID_AVD_HOME/SelfArkTest.avd/config.ini"
+          timeout 15 "$ANDROID_HOME/emulator/emulator" -list-avds | tee evidence/avd-list-boot.txt
+          grep -Fxq SelfArkTest evidence/avd-list-boot.txt
           timeout -k 3 15 adb start-server
           "$ANDROID_HOME/emulator/emulator" -avd SelfArkTest -port 5554 -accel on -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 > evidence/boot.log 2>&1 &
           pid=$!
