@@ -1,3 +1,3 @@
-# Android Java 源码
+# Android Java sources
 
-SelfArk 本地 Android 界面和加密存储实现；仅使用虚构样例测试。
+Local Android interface and encrypted storage for SelfArk. Test only with fictional data.

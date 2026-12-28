@@ -7,7 +7,7 @@ import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import android.text.InputType;
-import app.selfark.m3.R;
+import app.selfark.en.R;
 import java.time.*;
 import java.util.*;
 import java.util.function.*;
@@ -30,7 +30,7 @@ public final class Main extends Activity {
     private int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     private void notice(String s) { Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
     private void guard(Runnable r) {
-        try { r.run(); } catch(Exception e) { notice("操作未完成，请检查格式、日期和所选内容"); }
+        try { r.run(); } catch(Exception e) { notice("Could not complete the action. Check the format, date and selection."); }
     }
     private <V extends android.view.View> V add(V v) {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
@@ -75,16 +75,16 @@ public final class Main extends Activity {
             var bars=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
             v.setPadding(bars.left,bars.top,bars.right,bars.bottom); return i;
         });
-        line(sample==null ? "SELFARK    /    本机加密仓库" : "SELFARK    /    虚构演示 · 只读",14);
+        line(sample==null ? "SELFARK    /    Encrypted on this device" : "SELFARK    /    Fictional demo · Read only",14);
         line(title,28);
-        if (!title.equals("自我方舟")) button("返回首页",this::home);
+        if (!title.equals("SelfArk")) button("Home",this::home);
     }
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         vault=new Vault(this);
         try { local=vault.run(null); ark=local; home(); guard(()->incoming(getIntent())); }
-        catch(Exception ex) { screen("仓库无法打开"); line("已停止读写。请勿清除数据或卸载。",18); }
+        catch(Exception ex) { screen("Cannot open your library"); line("Reading and writing have stopped. Do not clear app data or uninstall.",18); }
     }
     @Override protected void onDestroy() { vault.close(); super.onDestroy(); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); guard(()->incoming(i)); }
@@ -103,62 +103,62 @@ public final class Main extends Activity {
     private void useLocal() { sample=null; ark=local; zone=ZoneId.systemDefault(); today(); }
     private void home() {
         if(local==null) return;
-        today(); screen("自我方舟"); atHome=true;
-        line("把对话留在这里，沿时间找回自己的想法。",17);
-        if(sample==null) button("01   收录对话",()->collect(""));
-        button("02   查找记忆",()->search(""));
-        button("03   时间轴",this::timeline);
-        button("04   我的仓库",this::manage);
-        if(sample==null) button("体验观星课 · 独立虚构样例",()->{
+        today(); screen("SelfArk"); atHome=true;
+        line("Keep your conversations here. See how your thinking changed over time.",17);
+        if(sample==null) button("01   Capture a conversation",()->collect(""));
+        button("02   Find memories",()->search(""));
+        button("03   Timeline",this::timeline);
+        button("04   My library",this::manage);
+        if(sample==null) button("Try the stargazing demo",()->{
             sample=new Sample(); ark=sample.db; zone=Sample.Z; home();
         });
-        else button("退出演示",()->{ useLocal(); home(); });
-        line("测试版仅使用虚构数据。卸载前请先导出。",14);
+        else button("Exit demo",()->{ useLocal(); home(); });
+        line("Use fictional data only. Export before uninstalling.",14);
     }
     private void mutate(Consumer<Ark> op) {
         if(sample!=null || history) throw new SecurityException();
         try { local=vault.run(op); ark=local; today(); }
-        catch(Exception e) { notice("未保存。请检查重复、冲突或存储状态。"); throw new IllegalStateException(); }
+        catch(Exception e) { notice("Not saved. Check for duplicates, conflicts or storage issues."); throw new IllegalStateException(); }
     }
     private void collect(String pasted) {
-        screen("收录对话");
-        line("粘贴正文或 selfark.conversation/1。仅有链接时请补入正文。",16);
-        EditText raw=field("在此粘贴",pasted); raw.setMinLines(5);
-        button("核对内容",()->review(parse(raw.getText().toString(),false)));
-        button("选择 UTF-8 文本或 JSON 文件",()->startActivityForResult(
+        screen("Capture a conversation");
+        line("Paste text or selfark.conversation/1 JSON. If you have only a link, copy the conversation text first.",16);
+        EditText raw=field("Paste here",pasted); raw.setMinLines(5);
+        button("Review",()->review(parse(raw.getText().toString(),false)));
+        button("Open a UTF-8 text or JSON file",()->startActivityForResult(
             new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
             .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/plain","application/json"}),1));
     }
     private String name(String id) {
         Ark.View view=ark.read(id,t,k);
         Version v=view.current();
-        return (v!=null ? v.title() : view.pending().isEmpty() ? "待整理" : view.pending().get(0).title())
+        return (v!=null ? v.title() : view.pending().isEmpty() ? "Unorganized" : view.pending().get(0).title())
             +" · "+id.substring(0,8);
     }
     private Set<String> words(String s) {
-        return Arrays.stream(s.split("[,，]")).map(String::strip).filter(x->!x.isEmpty()).collect(Collectors.toSet());
+        return Arrays.stream(s.split("[,\uFF0C]")).map(String::strip).filter(x->!x.isEmpty()).collect(Collectors.toSet());
     }
     private Instant effective(String s) { return s.isBlank()?null:LocalDateTime.parse(s).atZone(zone).toInstant(); }
     private void review(Input input) {
         try {
             List<Source> known=existing(ark,input);
-            if(!known.isEmpty()) { notice("同一请求已收录 · "+known.get(0).id()); return; }
-        } catch(IllegalArgumentException conflict) { notice("同一请求内容冲突，未覆盖"); return; }
-        screen("核对与分类");
-        line("来源 · "+Objects.toString(input.provider(),"手动文本")+" · "+Objects.toString(input.request(),"无请求编号"),14);
+            if(!known.isEmpty()) { notice("Request already saved · "+known.get(0).id()); return; }
+        } catch(IllegalArgumentException conflict) { notice("Conflicting request. Nothing was overwritten."); return; }
+        screen("Review and classify");
+        line("Source · "+Objects.toString(input.provider(),"Manual entry")+" · "+Objects.toString(input.request(),"No request ID"),14);
         String raw=input.messages().stream().map(Message::text).collect(Collectors.joining("\n"));
         if(input.request()==null && ark.originals().stream().anyMatch(s->s.rawText().equals(raw)))
-            line("可能重复，确认保存将保留两次发言。",17);
-        for(Message m:input.messages()) line(Objects.toString(m.role(),"未知")+" · "+Objects.toString(m.time(),"时间未知")+"\n"+m.text(),16);
+            line("Possible duplicate. Saving will keep both messages.",17);
+        for(Message m:input.messages()) line(Objects.toString(m.role(),"Unknown")+" · "+Objects.toString(m.time(),"Time unknown")+"\n"+m.text(),16);
         Map<String,String> hits=classify(raw);
-        line(hits.isEmpty()?"待分类":"离线命中 "+hits,15);
+        line(hits.isEmpty()?"Unclassified":"Offline matches "+hits,15);
         List<String> ids=new ArrayList<>(ark.ids());
-        List<String> labels=new ArrayList<>(List.of("新建独立对象"));
-        for(String id:ids) labels.add("关联 "+name(id));
+        List<String> labels=new ArrayList<>(List.of("Create a separate memory"));
+        for(String id:ids) labels.add("Link to "+name(id));
         Spinner target=choices(labels),kind=choices(Arrays.asList(KINDS));
-        EditText title=field("标题",raw.substring(0,raw.offsetByCodePoints(0,Math.min(16,raw.codePointCount(0,raw.length())))));
-        EditText alias=field("别名，逗号分隔",""), topics=field("新增主题，逗号分隔",String.join("，",hits.keySet()));
-        EditText body=field("手动填写观点，原话另存",""),reason=field("修改理由（可空）","");
+        EditText title=field("Title",raw.substring(0,raw.offsetByCodePoints(0,Math.min(16,raw.codePointCount(0,raw.length())))));
+        EditText alias=field("Aliases, separated by commas",""), topics=field("New topics, separated by commas",String.join(", ",hits.keySet()));
+        EditText body=field("Enter your conclusion. The original text is saved separately.",""),reason=field("Reason for change (optional)","");
         target.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             public void onNothingSelected(AdapterView<?> v) {}
             public void onItemSelected(AdapterView<?> v,android.view.View row,int pos,long n) {
@@ -166,16 +166,16 @@ public final class Main extends Activity {
                 Ark.View old=ark.read(ids.get(pos-1),t,k);
                 if(old.current()!=null) {
                     title.setText(old.current().title());
-                    alias.setText(String.join("，",old.current().aliases()));
+                    alias.setText(String.join(", ",old.current().aliases()));
                 }
                 // Never reapply inferred labels over a previous manual decision.
                 topics.setText("");
-                notice("已关联，原标签保留。如需新增请手动填写。");
+                notice("Linked. Existing tags are unchanged. Add any new tags manually.");
             }
         });
-        EditText when=field("生效时间，留空为现在，如 2026-04-12T09:00","");
-        CheckBox adopt=tick("我明确采纳此观点（默认仅存候选）",false);
-        button("确认保存",()->{
+        EditText when=field("Effective time, e.g. 2026-04-12T09:00 (blank for now)","");
+        CheckBox adopt=tick("Adopt this conclusion (otherwise save as a suggestion)",false);
+        button("Save",()->{
             int index=target.getSelectedItemPosition();
             String[] result=new String[1];
             mutate(db->result[0]=ingest(db,input,index==0?null:ids.get(index-1),
@@ -186,12 +186,12 @@ public final class Main extends Activity {
     }
     private String stamp(Instant x) { return x.atZone(zone).toLocalDateTime().toString(); }
     private void timeline() {
-        screen("时间轴");
-        line("年 / 月 / 日 / 时刻 · "+zone,16);
-        EditText date=field("2026 或 2026-04 或 2026-04-12T09:00","2026-04");
-        CheckBox review=tick("今天回看 · 计入后来补录",false);
-        CheckBox order=tick("倒序追溯（默认正序成长）",reverse);
-        button("查看所选时点",()->{
+        screen("Timeline");
+        line("Year / month / day / time · "+zone,16);
+        EditText date=field("2026 or 2026-04 or 2026-04-12T09:00","2026-04");
+        CheckBox review=tick("Look back from today, including later entries",false);
+        CheckBox order=tick("Newest first (default is oldest first)",reverse);
+        button("View this point in time",()->{
             String d=val(date);
             Instant x=switch(d.length()) {
                 case 4 -> ark.end(Year.parse(d),zone);
@@ -203,61 +203,61 @@ public final class Main extends Activity {
             t=x.isAfter(current)?current:x; k=review.isChecked()?current:t;
             history=true; reverse=order.isChecked(); search("");
         });
-        button("回到今天",()->{ today(); search(""); });
+        button("Back to today",()->{ today(); search(""); });
     }
     private void times() {
-        line((history?"历史只读":"当前")+" · "+zone+"\nT "+stamp(t)+"\nK "+stamp(k),14);
-        if(history) button("回到今天",()->{ today(); search(""); });
+        line((history?"History · Read only":"Current")+" · "+zone+"\nT "+stamp(t)+"\nK "+stamp(k),14);
+        if(history) button("Back to today",()->{ today(); search(""); });
     }
     private void search(String query) {
-        screen("查找记忆"); times();
-        EditText q=field("标题、别名、原话或标签，逗号取交集",query);
-        button("查找",()->search(val(q)));
+        screen("Find memories"); times();
+        EditText q=field("Title, alias, message or tag. Use commas to match all terms.",query);
+        button("Search",()->search(val(q)));
         Set<String> found=new TreeSet<>(ark.search("",t,k));
         for(String word:words(query)) found.retainAll(ark.search(word,t,k));
         for(String id:ark.ids()) {
             Ark.View view=ark.read(id,t,k);
             if(query.isEmpty() && !view.pending().isEmpty()) found.add(id);
         }
-        line("可见对象 "+found.size(),15);
+        line("Visible memories · "+found.size(),15);
         for(String id:found) {
             button(name(id),()->detail(id));
             Version v=ark.read(id,t,k).current();
-            line(v==null?"尚无已确认结论":v.text(),16);
+            line(v==null?"No confirmed conclusion yet":v.text(),16);
         }
     }
     private void detail(String id) {
         screen(name(id)); times();
         Ark.View v=ark.read(id,t,k);
         Version current=v.current();
-        line(current==null?"尚无已确认结论":"已采纳 V"+current.number()+"\n"+current.text(),21);
-        line("标签 · "+v.tags().values().stream().map(Tag::name).collect(Collectors.joining(" / ")),16);
+        line(current==null?"No confirmed conclusion yet":"Adopted V"+current.number()+"\n"+current.text(),21);
+        line("Tags · "+v.tags().values().stream().map(Tag::name).collect(Collectors.joining(" / ")),16);
         for(ObjectTag e:v.events())
-            line((e.late()?"补录 · "+stamp(e.recordedAt())+" 写入，":"")+stamp(e.effectiveAt())
-                +(e.on()?" 启用 ":" 停用 ")+ark.tagName(e.tagId()),14);
+            line((e.late()?"Added later · "+stamp(e.recordedAt())+" recorded, effective ":"")+stamp(e.effectiveAt())
+                +(e.on()?" · Enabled ":" · Disabled ")+ark.tagName(e.tagId()),14);
         if(!history && sample==null) {
-            button("更正标签与阶段",()->tags(id,v));
-            button("删除此对象…",()->confirmDelete(id));
+            button("Edit tags and stages",()->tags(id,v));
+            button("Delete this memory…",()->confirmDelete(id));
         }
-        line("候选 · "+v.pending().size(),18);
+        line("Suggestions · "+v.pending().size(),18);
         for(Version p:v.pending()) {
             line(p.title()+" · "+p.text(),16);
-            for (String ref:p.sourceRefs()) button("查看候选原句",()->{
-                screen("候选来源"); line(v.sources().get(ref).rawText(),17);
-                button("返回对象",()->detail(id));
+            for (String ref:p.sourceRefs()) button("Show original message",()->{
+                screen("Suggestion source"); line(v.sources().get(ref).rawText(),17);
+                button("Back to memory",()->detail(id));
             });
             if(!history && sample==null) {
-                button("明确采纳",()->resolve(id,p,true));
-                button("关闭候选",()->resolve(id,p,false));
+                button("Adopt",()->resolve(id,p,true));
+                button("Dismiss",()->resolve(id,p,false));
             }
         }
-        button(reverse?"切为正序成长":"切为倒序追溯",()->{reverse=!reverse; detail(id);});
+        button(reverse?"Show oldest first":"Show newest first",()->{reverse=!reverse; detail(id);});
         List<Version> versions=new ArrayList<>(v.history());
         if(reverse) Collections.reverse(versions);
         for(Version item:versions) {
-            line("V"+item.number()+" · "+stamp(item.effectiveAt())+(item.late()?" · 补录于 "+stamp(item.recordedAt()):"")
+            line("V"+item.number()+" · "+stamp(item.effectiveAt())+(item.late()?" · Recorded later on "+stamp(item.recordedAt()):"")
                 +"\n"+item.title()+"\n"+item.text()+"\n"+item.reason(),16);
-            button("展开原话与选段",()->select(id,item,v));
+            button("View sources and select excerpts",()->select(id,item,v));
         }
     }
     private void resolve(String id,Version p,boolean yes) {
@@ -265,54 +265,54 @@ public final class Main extends Activity {
             p.text(),p.reason(),p.sourceRefs(),null)); detail(id);
     }
     private void tags(String id,Ark.View v) {
-        screen("标签与阶段");
+        screen("Tags and stages");
         Map<String,CheckBox> boxes=new HashMap<>();
         v.tags().forEach((key,tag)->boxes.put(key,tick(tag.group()+" · "+tag.name(),true)));
-        EditText topics=field("新增主题，逗号分隔",""),phase=field("新增阶段，如试讲","");
-        EditText date=field("生效时刻，如 2026-04-12T09:00，空为现在","");
-        line("取消勾选即停用，所有变动一起保存。",15);
-        button("保存变动",()->{
+        EditText topics=field("New topics, separated by commas",""),phase=field("New stage, e.g. Trial","");
+        EditText date=field("Effective time, e.g. 2026-04-12T09:00 (blank for now)","");
+        line("Uncheck a tag to deactivate it. All changes are saved together.",15);
+        button("Save changes",()->{
             mutate(db->{
                 Map<String,Boolean> ops=new HashMap<>();
                 boxes.forEach((key,b)->{if(!b.isChecked()) ops.put(key,false);});
-                for(String topic:words(val(topics))) ops.put(db.label("主题",topic),true);
-                if(!val(phase).isEmpty()) ops.put(db.label("阶段",val(phase)),true);
+                for(String topic:words(val(topics))) ops.put(db.label("Topic",topic),true);
+                if(!val(phase).isEmpty()) ops.put(db.label("Stage",val(phase)),true);
                 db.change(id,effective(val(date)),null,ops);
             }); detail(id);
         });
     }
     private void select(String id,Version version,Ark.View v) {
-        screen("选择材料"); times();
-        line("已选 V"+version.number()+" · "+version.text(),17);
+        screen("Select material"); times();
+        line("Selected V"+version.number()+" · "+version.text(),17);
         Map<String,CheckBox> refs=new LinkedHashMap<>();
         for(String ref:version.sourceRefs()) {
             Source s=v.sources().get(ref);
-            refs.put(ref,tick(Objects.toString(s.provider(),"本地")+" · "+Objects.toString(s.speaker(),"未知")
-                +" · "+Objects.toString(s.occurredAt(),"时间未知")+"\n"+s.rawText(),false));
+            refs.put(ref,tick(Objects.toString(s.provider(),"Local")+" · "+Objects.toString(s.speaker(),"Unknown")
+                +" · "+Objects.toString(s.occurredAt(),"Time unknown")+"\n"+s.rawText(),false));
         }
-        EditText limit=field("字数上限","300");
-        button("生成预览",()->{
+        EditText limit=field("Character limit","300");
+        button("Create preview",()->{
             Set<String> selected=new HashSet<>();
             refs.forEach((key,b)->{if(b.isChecked()) selected.add(key);});
             int max=Integer.parseInt(val(limit));
             if(max<1 || max>30000) throw new IllegalArgumentException();
             String text=preview(ark,id,t,k,version.id(),selected,max);
-            screen("分享预览"); line(text,17);
-            button("取消 · 不发送",()->detail(id));
-            button("确认交给系统分享",()->send(text,true,s->startActivity(Intent.createChooser(
-                new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,s),"选择接收方"))));
-            button("导出所见 Markdown",()->saveFile(text,"md"));
+            screen("Sharing preview"); line(text,17);
+            button("Cancel without sharing",()->detail(id));
+            button("Confirm and open share sheet",()->send(text,true,s->startActivity(Intent.createChooser(
+                new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,s),"Choose a recipient"))));
+            button("Export preview as Markdown",()->saveFile(text,"md"));
         });
     }
     private void confirmDelete(String id) {
         boolean opaque=ark.hasExtensions();
-        String warning="将移除此对象、所有历史版本、候选、标签关联及仅此对象使用的原话。"
-            +"共享原话由其他对象保留。已导出的文件和已分享内容不会被删除。此操作无法撤销。";
-        if(opaque) warning+="\n仓库含未知扩展，无法判断归属。继续将清除全部对象的扩展数据。如需保留，请取消。";
-        new AlertDialog.Builder(this).setTitle("删除 "+name(id)+"？").setMessage(warning)
-            .setNegativeButton("取消",null)
-            .setPositiveButton(opaque?"删除并清空全部扩展":"确认删除",(d,w)->guard(()->{
-                mutate(db->db.delete(id,opaque)); home(); notice("已从当前仓库删除");
+        String warning="This removes the memory, its history, suggestions, tag links and messages used only by this memory. "
+            +"Other memories keep shared messages. Exports and previously shared copies remain. You cannot undo this.";
+        if(opaque) warning+="\nThis library contains extensions of unknown ownership. Continuing removes extension data for ALL memories. Cancel to keep it.";
+        new AlertDialog.Builder(this).setTitle("Delete "+name(id)+"?").setMessage(warning)
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton(opaque?"Delete and clear all extensions":"Delete",(d,w)->guard(()->{
+                mutate(db->db.delete(id,opaque)); home(); notice("Deleted from this library");
             })).show();
     }
     private void restoreFile(android.net.Uri uri) throws IOException {
@@ -321,48 +321,48 @@ public final class Main extends Activity {
         String json;
         try(InputStream in=getContentResolver().openInputStream(uri)) {
             byte[] raw=in.readNBytes(limit+1);
-            if(raw.length>limit) { notice("测试版仅恢复不超过 8 MiB 的文件"); return; }
+            if(raw.length>limit) { notice("This test build restores files up to 8 MiB."); return; }
             json=StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(raw)).toString();
         }
         boolean legacy=!((Map<?,?>)Json.parse(json)).containsKey("sha256");
-        String warning=legacy?"缺少校验值。仅当你确认这是自己的 M2 原始备份时才继续。"
-            :"校验值只能检测意外损坏，不能验证来源。请仅恢复自己的可信备份。";
-        new AlertDialog.Builder(this).setTitle(legacy?"兼容恢复旧版 JSON":"恢复 JSON 至空库")
-            .setMessage(warning+"将保留原有 ID、时间及未知扩展，验证失败不写入。")
-            .setNegativeButton("取消",null)
-            .setPositiveButton(legacy?"确认是旧版并恢复":"校验并恢复",(d,w)->guard(()->{
-                mutate(db->db.restore(json,legacy)); manage(); notice("恢复完成");
+        String warning=legacy?"No checksum. Continue only if this is your own original M2 backup. "
+            :"A checksum detects accidental damage but cannot verify the source. Only restore your own trusted backups. ";
+        new AlertDialog.Builder(this).setTitle(legacy?"Restore legacy JSON":"Restore JSON to an empty library")
+            .setMessage(warning+"IDs, timestamps and unknown extensions will be preserved. If validation fails, nothing will be saved.")
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton(legacy?"Confirm legacy restore":"Verify and restore",(d,w)->guard(()->{
+                mutate(db->db.restore(json,legacy)); manage(); notice("Restore complete");
             })).show();
     }
     private void manage() {
-        screen("我的仓库");
-        line("机内仓库由 Android Keystore 保护。请勿输入真实隐私。当前 JSON 为明文，.selfark 加密备份尚未开放。",16);
-        line("对象 "+ark.ids().size()+" · 原话 "+ark.originals().size()+" 条",18);
-        line("内容类型\n"+String.join(" · ",KINDS),16);
-        line("主题词表\n"+Arrays.stream(TERMS).map(x->x.split(" ")[0]).collect(Collectors.joining(" · ")),16);
-        line("在对象页更正标签。Markdown 在选段预览中导出。仅空库可恢复可信 JSON（最大 8 MiB）。卸载会清除本机仓库。",16);
-        button("导出全部 JSON",()->{
+        screen("My library");
+        line("Android Keystore protects this library. Use fictional data only. JSON is plain text. Encrypted .selfark backups are not available yet.",16);
+        line("Memories · "+ark.ids().size()+" · Messages · "+ark.originals().size(),18);
+        line("Content types\n"+String.join(" · ",KINDS),16);
+        line("Topic vocabulary\n"+Arrays.stream(TERMS).map(x->x.split("[|]")[0]).collect(Collectors.joining(" · ")),16);
+        line("Edit tags in each memory. Export Markdown from the sharing preview. Restore trusted JSON only into an empty library (8 MiB maximum). Uninstalling deletes this local library.",16);
+        button("Export full library as JSON",()->{
             String json=ark.backup();
             if(json.getBytes(StandardCharsets.UTF_8).length>8*1024*1024)
-                notice("超过此测试版的恢复上限，导出文件仍可自行读取");
+                notice("This file exceeds the restore limit. You can still read the exported file.");
             saveFile(json,"json");
         });
-        if(sample==null && !ark.empty()) button("清空本机仓库…",()->{
-            new AlertDialog.Builder(this).setTitle("清空自我方舟 M3？")
-                .setMessage("所有对象、共享原话、标签、历史和未知扩展都会删除。无法撤销。已另存的备份与 M2 仓库不受影响。")
-                .setNegativeButton("取消",null)
-                .setPositiveButton("永久清空 M3",(d,w)->guard(()->{
-                    mutate(Ark::clearAll); home(); notice("M3 仓库已清空");
+        if(sample==null && !ark.empty()) button("Clear local library…",()->{
+            new AlertDialog.Builder(this).setTitle("Clear the English SelfArk library?")
+                .setMessage("This permanently deletes all memories, shared messages, tags, history and unknown extensions in this app. External backups and M2 and M3 libraries are unaffected.")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Clear permanently",(d,w)->guard(()->{
+                    mutate(Ark::clearAll); home(); notice("Library cleared");
                 })).show();
         });
-        if(sample==null && ark.empty()) button("从 JSON 恢复至空库",()->
+        if(sample==null && ark.empty()) button("Restore JSON to empty library",()->
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),3));
     }
     private void saveFile(String text,String ext) {
-        new AlertDialog.Builder(this).setTitle("明文导出")
-            .setMessage("文件可被他人读取。请自行选择可信位置，云端位置可能上传。卸载后外部文件仍可能保留。")
-            .setNegativeButton("取消",null).setPositiveButton("选择位置",(d,w)->guard(()->{
+        new AlertDialog.Builder(this).setTitle("Plain text export")
+            .setMessage("Anyone with access to the file can read it. Choose a trusted location. Cloud providers may upload files. External files can remain after uninstalling.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Choose location",(d,w)->guard(()->{
                 export=text;
                 startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType(ext.equals("json")?"application/json":"text/markdown").putExtra(Intent.EXTRA_TITLE,"SelfArk."+ext),2);
@@ -372,7 +372,7 @@ public final class Main extends Activity {
         super.onActivityResult(code,result,data);
         String pending=export; export=null;
         if(result!=RESULT_OK || data==null || data.getData()==null) return;
-        if(!"content".equals(data.getData().getScheme())) { notice("请选择文档提供者"); return; }
+        if(!"content".equals(data.getData().getScheme())) { notice("Choose a document provider"); return; }
         try {
             if(code==3) {
                 restoreFile(data.getData());
@@ -387,8 +387,8 @@ public final class Main extends Activity {
                 try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")) {
                     out.write(pending.getBytes(StandardCharsets.UTF_8));
                 }
-                notice("已导出");
-            } else notice("操作已中断，请重新选择");
-        } catch(Exception e) { notice("文件无效或无法读写，未完成操作"); }
+                notice("Export complete");
+            } else notice("Interrupted. Choose again.");
+        } catch(Exception e) { notice("Invalid file or read/write error. Action incomplete."); }
     }
 }
