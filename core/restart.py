@@ -18,11 +18,11 @@ with tempfile.TemporaryDirectory() as folder:
     db.rollback()
     db.close()
     disk = file.read_bytes()
-    for text in ("SYNTHETIC_ONLY_", "北斗", "观星课怎么上", "星图课", "selfark.archive"):
+    for text in ("SYNTHETIC_ONLY_", "Big Dipper", "How to teach a stargazing lesson", "Star chart class", "selfark.archive"):
         assert text.encode() not in disk
     db = sqlite3.connect(file)
     result = b"".join(row[0] for row in db.execute("SELECT payload FROM vault ORDER BY part"))
     db.close()
     assert payload == result
     subprocess.run(cmd + ["read"], input=key + result, check=True)
-    print("PASS SQLite", sqlite3.sqlite_version, "分块 回滚 文件明文抽检")
+    print("PASS SQLite", sqlite3.sqlite_version, "chunks, rollback and plaintext spot checks")

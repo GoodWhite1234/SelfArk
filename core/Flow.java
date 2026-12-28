@@ -8,20 +8,125 @@ import static selfark.Ark.*;
 final class Flow {
     record Message(String id,String role,String text,ZonedDateTime time) {}
     record Input(String provider,String request,List<Message> messages) {}
-    static final String[] KINDS="知识 技能 经历 情感 思想与信念 价值观与偏好 身份与人格 社会关系 愿望与目标 身体与状态".split(" ");
+    static final String[] KINDS="Knowledge|Skills|Experiences|Emotions|Ideas and beliefs|Values and preferences|Identity and personality|Relationships|Wishes and goals|Body and health".split("[|]");
     static final String[] TERMS={
-        "哲学与宗教 哲学 宗教","数学与逻辑 代数 数学 逻辑","物理与化学 物理 化学",
-        "天文学与宇宙 月相 星图 北斗 北极星 观星","地球与地理 地理 地质","生命科学 生物 细胞",
-        "医学与健康 医学 健康","心理与认知 心理 认知","计算机与信息 数据库 索引 编程",
-        "工程与技术 工程 技术","历史与文明 历史 文明","政治与法律 政治 法律",
-        "经济与金融 经济 金融","社会与教育 学员 教育 观星课 教学","语言与艺术 诗歌 艺术 文学",
-        "生活与实践 烹饪 园艺"};
+        "Philosophy and religion|philosophy|religion","Mathematics and logic|algebra|mathematics|logic","Physics and chemistry|physics|chemistry",
+        "Astronomy and space|phases of the moon|moon phase|star chart|big dipper|polaris|stargazing","Earth and geography|geography|geology","Life sciences|biology|cell",
+        "Medicine and health|medicine|health","Psychology and cognition|psychology|cognition","Computing and information|database|index|programming",
+        "Engineering and technology|engineering|technology","History and civilization|history|civilization","Politics and law|politics|law",
+        "Economics and finance|economics|finance","Society and education|students|education|stargazing lesson|teaching","Language and art|poetry|artwork|literature",
+        "Everyday life|cooking|gardening"};
+    // Only matching vocabulary is bilingual. Never rewrite a stored value.
+    private static final String[] LEGACY={
+        "\u54f2\u5b66\u4e0e\u5b97\u6559|\u54f2\u5b66|\u5b97\u6559",
+        "\u6570\u5b66\u4e0e\u903b\u8f91|\u4ee3\u6570|\u6570\u5b66|\u903b\u8f91",
+        "\u7269\u7406\u4e0e\u5316\u5b66|\u7269\u7406|\u5316\u5b66",
+        "\u5929\u6587\u5b66\u4e0e\u5b87\u5b99|\u6708\u76f8|\u661f\u56fe|\u5317\u6597|\u5317\u6781\u661f|\u89c2\u661f",
+        "\u5730\u7403\u4e0e\u5730\u7406|\u5730\u7406|\u5730\u8d28",
+        "\u751f\u547d\u79d1\u5b66|\u751f\u7269|\u7ec6\u80de",
+        "\u533b\u5b66\u4e0e\u5065\u5eb7|\u533b\u5b66|\u5065\u5eb7",
+        "\u5fc3\u7406\u4e0e\u8ba4\u77e5|\u5fc3\u7406|\u8ba4\u77e5",
+        "\u8ba1\u7b97\u673a\u4e0e\u4fe1\u606f|\u6570\u636e\u5e93|\u7d22\u5f15|\u7f16\u7a0b",
+        "\u5de5\u7a0b\u4e0e\u6280\u672f|\u5de5\u7a0b|\u6280\u672f",
+        "\u5386\u53f2\u4e0e\u6587\u660e|\u5386\u53f2|\u6587\u660e",
+        "\u653f\u6cbb\u4e0e\u6cd5\u5f8b|\u653f\u6cbb|\u6cd5\u5f8b",
+        "\u7ecf\u6d4e\u4e0e\u91d1\u878d|\u7ecf\u6d4e|\u91d1\u878d",
+        "\u793e\u4f1a\u4e0e\u6559\u80b2|\u5b66\u5458|\u6559\u80b2|\u89c2\u661f\u8bfe|\u6559\u5b66",
+        "\u8bed\u8a00\u4e0e\u827a\u672f|\u8bd7\u6b4c|\u827a\u672f|\u6587\u5b66",
+        "\u751f\u6d3b\u4e0e\u5b9e\u8df5|\u70f9\u996a|\u56ed\u827a"};
+    private static final String[] EQUIVALENTS={
+        "star chart|\u661f\u56fe",
+        "big dipper|\u5317\u6597|\u5317\u6597\u4e03\u661f",
+        "polaris|\u5317\u6781\u661f",
+        "stargazing|\u89c2\u661f",
+        "star chart class|\u661f\u56fe\u8bfe",
+        "stargazing lesson|\u89c2\u661f\u8bfe",
+        "astronomy|\u5929\u6587\u5b66",
+        "education|\u6559\u80b2",
+        "planning|\u7b79\u5907",
+        "trial|\u8bd5\u8bb2",
+        "moon phase|phases of the moon|\u6708\u76f8",
+        "students|\u5b66\u5458",
+        "art|\u827a\u672f",
+        "artwork|\u827a\u672f",
+        "database|\u6570\u636e\u5e93",
+        "index|\u7d22\u5f15",
+        "poetry|\u8bd7\u6b4c",
+        "topic|\u4e3b\u9898",
+        "stage|\u9636\u6bb5",
+        "philosophy and religion|\u54f2\u5b66\u4e0e\u5b97\u6559",
+        "mathematics and logic|\u6570\u5b66\u4e0e\u903b\u8f91",
+        "physics and chemistry|\u7269\u7406\u4e0e\u5316\u5b66",
+        "astronomy and space|\u5929\u6587\u5b66\u4e0e\u5b87\u5b99",
+        "earth and geography|\u5730\u7403\u4e0e\u5730\u7406",
+        "life sciences|\u751f\u547d\u79d1\u5b66",
+        "medicine and health|\u533b\u5b66\u4e0e\u5065\u5eb7",
+        "psychology and cognition|\u5fc3\u7406\u4e0e\u8ba4\u77e5",
+        "computing and information|\u8ba1\u7b97\u673a\u4e0e\u4fe1\u606f",
+        "engineering and technology|\u5de5\u7a0b\u4e0e\u6280\u672f",
+        "history and civilization|\u5386\u53f2\u4e0e\u6587\u660e",
+        "politics and law|\u653f\u6cbb\u4e0e\u6cd5\u5f8b",
+        "economics and finance|\u7ecf\u6d4e\u4e0e\u91d1\u878d",
+        "society and education|\u793e\u4f1a\u4e0e\u6559\u80b2",
+        "language and art|\u8bed\u8a00\u4e0e\u827a\u672f",
+        "everyday life|\u751f\u6d3b\u4e0e\u5b9e\u8df5",
+        "knowledge|\u77e5\u8bc6",
+        "skills|\u6280\u80fd",
+        "experiences|\u7ecf\u5386",
+        "emotions|\u60c5\u611f",
+        "ideas and beliefs|\u601d\u60f3\u4e0e\u4fe1\u5ff5",
+        "values and preferences|\u4ef7\u503c\u89c2\u4e0e\u504f\u597d",
+        "identity and personality|\u8eab\u4efd\u4e0e\u4eba\u683c",
+        "relationships|\u793e\u4f1a\u5173\u7cfb",
+        "wishes and goals|\u613f\u671b\u4e0e\u76ee\u6807",
+        "body and health|\u8eab\u4f53\u4e0e\u72b6\u6001",
+        "philosophy|\u54f2\u5b66",
+        "religion|\u5b97\u6559",
+        "algebra|\u4ee3\u6570",
+        "mathematics|\u6570\u5b66",
+        "logic|\u903b\u8f91",
+        "physics|\u7269\u7406",
+        "chemistry|\u5316\u5b66",
+        "geography|\u5730\u7406",
+        "geology|\u5730\u8d28",
+        "biology|\u751f\u7269",
+        "cell|\u7ec6\u80de",
+        "medicine|\u533b\u5b66",
+        "health|\u5065\u5eb7",
+        "psychology|\u5fc3\u7406",
+        "cognition|\u8ba4\u77e5",
+        "programming|\u7f16\u7a0b",
+        "engineering|\u5de5\u7a0b",
+        "technology|\u6280\u672f",
+        "history|\u5386\u53f2",
+        "civilization|\u6587\u660e",
+        "politics|\u653f\u6cbb",
+        "law|\u6cd5\u5f8b",
+        "economics|\u7ecf\u6d4e",
+        "finance|\u91d1\u878d",
+        "teaching|\u6559\u5b66",
+        "cooking|\u70f9\u996a",
+        "gardening|\u56ed\u827a"};
+    static boolean matches(String value,String query) {
+        String hay=value.toLowerCase(Locale.ROOT), needle=query.toLowerCase(Locale.ROOT);
+        if (hay.contains(needle)) return true;
+        for (String group:EQUIVALENTS) {
+            String[] terms=group.split("[|]");
+            if (Arrays.asList(terms).contains(needle))
+                for (String term:terms) if (hay.contains(term)) return true;
+        }
+        return false;
+    }
     static Map<String,String> classify(String text) {
         Map<String,String> hits=new LinkedHashMap<>();
-        for (String row:TERMS) {
-            String[] words=row.split(" ");
-            for (String word:words) if (text.contains(word)) {
-                hits.put(words[0],word+" @"+text.indexOf(word)); break;
+        for (int i=0;i<TERMS.length;i++) {
+            String label=TERMS[i].split("[|]")[0];
+            for (String word:(TERMS[i]+"|"+LEGACY[i]).split("[|]")) {
+                int at=-1;
+                for(int pos=0;pos+word.length()<=text.length();pos++) {
+                    if(text.regionMatches(true,pos,word,0,word.length())) { at=pos; break; }
+                }
+                if(at>=0) { hits.put(label,text.substring(at,at+word.length())+" @"+at); break; }
             }
         }
         return hits;
@@ -70,10 +175,10 @@ final class Flow {
             List<String> refs=in.messages.stream().map(m->db.source(in.provider,in.request,m.id,
                 m.role,m.text,m.time)).toList();
             db.version(id,adopt ? Action.ADOPT : Action.PROPOSE,null,title,
-                Arrays.stream(aliases.split("[,，]")).map(String::strip).filter(s->!s.isEmpty()).toList(),
+                Arrays.stream(aliases.split("[,\uFF0C]")).map(String::strip).filter(s->!s.isEmpty()).toList(),
                 text,reason,refs,effective);
             Map<String,Boolean> changes=new HashMap<>();
-            for (String tag:topics) changes.put(db.label("主题",tag),true);
+            for (String tag:topics) changes.put(db.label("Topic",tag),true);
             if (!changes.isEmpty()) db.change(id,effective,null,changes);
             return id;
         }
@@ -83,9 +188,9 @@ final class Flow {
         Version chosen=v.history().stream().filter(x->x.id().equals(version)).findFirst().orElseThrow();
         if (!chosen.sourceRefs().containsAll(selected)) throw new SecurityException();
         StringBuilder b=new StringBuilder("# ").append(chosen.title()).append("\nT ").append(t)
-            .append(" · K ").append(k).append("\n已采纳 V").append(chosen.number()).append("\n").append(chosen.text());
+            .append(" · K ").append(k).append("\nAdopted V").append(chosen.number()).append("\n").append(chosen.text());
         for (String ref:chosen.sourceRefs()) if (selected.contains(ref))
-            b.append("\n来源 ").append(ref).append("\n").append(v.sources().get(ref).rawText());
+            b.append("\nSource ").append(ref).append("\n").append(v.sources().get(ref).rawText());
         String s=b.toString();
         return s.substring(0,s.offsetByCodePoints(0,Math.min(limit,s.codePointCount(0,s.length()))));
     }

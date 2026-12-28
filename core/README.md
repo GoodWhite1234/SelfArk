@@ -1,3 +1,3 @@
-# SelfArk Java 内核
+# SelfArk Java core
 
-M1 为独立本地内存实现，非 Android 安装包。源码及合成测试全部同步后，从仓库根目录执行 `sh core/test.sh`。测试环境为 OpenJDK 21（Java 17 源码与字节码目标）；尚未验证 Java 17 实际运行环境。
+M1 was an independent in-memory implementation. To run the core and synthetic tests from the repository root, use `sh core/test.sh`. The tested environment uses OpenJDK 21 with Java 17 source and bytecode targets. A Java 17 runtime has not been verified. The desktop restart test also requires Python 3 with SQLite. The Android app has a separate build script.

@@ -161,10 +161,10 @@ public final class Ark {
         for (String id : objects.keySet()) {
             View view = read(id,t,k);
             Version v = view.current();
-            if ((v != null && (v.title.contains(key) || v.text.contains(key)
-                    || v.aliases.stream().anyMatch(a -> a.contains(key))))
-                || view.tags.values().stream().anyMatch(tag -> tag.name.contains(key))
-                || view.sources.values().stream().anyMatch(s -> s.rawText.contains(key)))
+            if ((v != null && (Flow.matches(v.title,key) || Flow.matches(v.text,key)
+                    || v.aliases.stream().anyMatch(a -> Flow.matches(a,key))))
+                || view.tags.values().stream().anyMatch(tag -> Flow.matches(tag.name,key))
+                || view.sources.values().stream().anyMatch(s -> Flow.matches(s.rawText,key)))
                 result.add(id);
         }
         return Set.copyOf(result);

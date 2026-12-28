@@ -62,7 +62,7 @@ public final class MemoryTools {
             if (keyword.isBlank()) throw new IllegalArgumentException("Empty search");
             return scope.stream().filter(id -> permits(Tool.search_memory,id)).filter(id -> {
                 Ark.Version v = ark.read(id,at.t,at.k).current();
-                return v != null && (v.title().contains(keyword) || v.text().contains(keyword));
+                return v != null && (Flow.matches(v.title(),keyword) || Flow.matches(v.text(),keyword));
             }).sorted().toList();
         }
     }

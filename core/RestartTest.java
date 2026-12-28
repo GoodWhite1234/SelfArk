@@ -26,14 +26,14 @@ public class RestartTest {
         for(int i=0;i<8;i++) {
             Instant t=points[i], k=(i==2||i==3||i==5)?demo.now:t;
             Ark.View v=copy.read(object,t,k);
-            String phase=i==3||i==5||i==6?"试讲":"筹备";
+            String phase=i==3||i==5||i==6?"Trial":"Planning";
             check(v.current().number()==(i==0?1:2) && v.pending().size()==(i<4?0:1) &&
                 v.tags().size()==3 && v.tags().values().stream().anyMatch(tag->tag.name().equals(phase)),"restart "+i);
         }
         var v=copy.read(object,march,march);
         String report=Flow.preview(copy,object,march,march,v.current().id(),Set.copyOf(v.current().sourceRefs()),300);
-        check(!report.contains("北极星") && !report.contains("改主意") && report.contains("先讲星图"),"preview");
-        check(copy.originals().size()==5 && copy.search("星图课",march,march).equals(Set.of(object)),"records");
-        System.out.println("PASS 手机演示样例跨 JVM 重开 T01–T08 三月分享隔离");
+        check(!report.contains("Polaris") && !report.contains("changed my mind") && report.contains("Explain the star chart"),"preview");
+        check(copy.originals().size()==5 && copy.search("Star chart class",march,march).equals(Set.of(object)),"records");
+        System.out.println("PASS Android demo reopened across JVMs, T01–T08 and March sharing isolation");
     }
 }

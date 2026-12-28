@@ -30,9 +30,9 @@ class New {
         Ark b=new Ark(()->s.now);
         b.restore(a.backup(),false);
         String id=b.ids().iterator().next();
-        if (b.originals().size()!=4 || b.read(id,s.now,s.now).current().number()!=2
+        if (!raw.contains("\u661f\u56fe") || !b.archive().contains("\u661f\u56fe") || b.search("star chart class",s.now,s.now).size()!=1 || b.originals().size()!=4 || b.read(id,s.now,s.now).current().number()!=2
             || !b.read(id,s.now,s.now).equals(a.read(id,s.now,s.now))) throw new AssertionError();
-        System.out.println("PASS original M2 export -> M3 legacy restore -> M3 export -> empty restore");
+        System.out.println("PASS original M2 export -> English legacy restore -> JSON export -> empty restore");
     }
 }
 JAVA

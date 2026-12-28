@@ -12,7 +12,7 @@ public class ArkTest {
     static Instant now;
     static final Ark db = new Ark(() -> now);
     static String id, prep, trial, sky, school, pending;
-    static final String TITLE = "观星课怎么上";
+    static final String TITLE = "How to teach a stargazing lesson";
     static void check(boolean ok, String label) {
         if (!ok) throw new AssertionError(label);
     }
@@ -20,28 +20,28 @@ public class ArkTest {
         return db.source(provider, req, "m1", role, text, now.atZone(Z));
     }
     static String write(Action action, String target, String text, String source) {
-        return db.version(id, action, target, TITLE, List.of("星图课"), text, "",
+        return db.version(id, action, target, TITLE, List.of("Star chart class"), text, "",
             source == null ? List.of() : List.of(source), null);
     }
     static void fixture() {
         now = time("03-02T09:00");
-        String a = message("demo-a","sky-001","user","观星课上，我准备先讲星图，再带学员找北斗七星。");
-        id = db.create("知识");
-        prep = db.tag("阶段","筹备",null);
-        trial = db.tag("阶段","试讲",null);
-        sky = db.tag("主题","天文学与宇宙",null);
-        school = db.tag("主题","社会与教育",null);
-        write(Action.ADOPT,null,"先讲星图，再找北斗",a);
+        String a = message("demo-a","sky-001","user","In my stargazing lesson, I plan to explain the star chart first, then help students find the Big Dipper.");
+        id = db.create("Knowledge");
+        prep = db.tag("Stage","Planning",null);
+        trial = db.tag("Stage","Trial",null);
+        sky = db.tag("Topic","Astronomy and space",null);
+        school = db.tag("Topic","Society and education",null);
+        write(Action.ADOPT,null,"Explain the star chart first, then find the Big Dipper",a);
         db.change(id,null,a,Map.of(prep,true,sky,true,school,true));
         now = time("04-10T10:00");
-        String b = message("B","2","user","我改主意了，先找北斗，再用星图核对");
-        write(Action.ADOPT,null,"先找北斗，再用星图核对",b);
+        String b = message("B","2","user","I changed my mind. Find the Big Dipper first, then check the star chart.");
+        write(Action.ADOPT,null,"Find the Big Dipper first, then check the star chart",b);
         now = time("04-18T14:00");
-        String c = message("B","3","assistant","可以加一段北极星辨认");
-        pending = write(Action.PROPOSE,null,"可以加一段北极星辨认",c);
+        String c = message("B","3","assistant","We could add a section on identifying Polaris");
+        pending = write(Action.PROPOSE,null,"We could add a section on identifying Polaris",c);
         now = time("05-06T11:00");
         Instant start = time("04-12T09:00");
-        String d = db.source(null,null,null,"user","4 月 12 日上午 9 点开始试讲",start.atZone(Z));
+        String d = db.source(null,null,null,"user","The trial started at 9 a.m. on April 12",start.atZone(Z));
         db.change(id,start,d,Map.of(prep,false,trial,true));
         now = time("05-20T08:00");
         db.change(id,null,null,Map.of(trial,false,prep,true));
@@ -53,7 +53,7 @@ public class ArkTest {
         check(view.tags().keySet().equals(Set.of(sky,school,phase)),"T0"+n+" tags");
         check(view.pending().stream().map(Version::id).toList()
               .equals(candidate ? List.of(pending) : List.of()),"T0"+n+" candidates");
-        System.out.printf("PASS T0%d V%d %s 候选%d%n",n,view.current().number(),
+        System.out.printf("PASS T0%d V%d %s suggestions=%d%n",n,view.current().number(),
             view.tags().get(phase).name(),view.pending().size());
     }
     public static void main(String[] args) {
@@ -72,8 +72,8 @@ public class ArkTest {
     }
     static void extra(Instant march, Instant april) {
         View old = db.read(id,march,march);
-        check(old.sources().size()==1 && !old.toString().contains("北极星")
-            && db.search("改主意",march,march).isEmpty(),"strict");
+        check(old.sources().size()==1 && !old.toString().contains("Polaris")
+            && db.search("changed my mind",march,march).isEmpty(),"strict");
         check(db.read(id,april,april).events().size()==3 &&
             db.read(id,april,now).events().stream().filter(ObjectTag::late).count()==2,"late");
         check(db.read(id,time("04-12T09:00").minusNanos(1),now).tags().containsKey(prep),"edge");
@@ -82,20 +82,20 @@ public class ArkTest {
             db.end(Year.of(2026),Z).equals(now) &&
             db.end(LocalDate.of(2026,3,8),ZoneId.of("America/New_York"))
                 .plusNanos(1).equals(Instant.parse("2026-03-09T04:00:00Z")),"calendar");
-        String other = db.create("知识");
-        db.version(other,Action.ADOPT,null,TITLE,List.of(),"独立","",List.of(),null);
+        String other = db.create("Knowledge");
+        db.version(other,Action.ADOPT,null,TITLE,List.of(),"Independent","",List.of(),null);
         check(db.search(TITLE,now,now).equals(Set.of(id,other)),"same name");
-        for (String key : List.of("星图课","天文学","社会与教育","学员"))
+        for (String key : List.of("Star chart class","Astronomy","Society and education","students"))
             check(db.search(key,now,now).equals(Set.of(id)),key);
         write(Action.DISMISS,pending,"",null);
         check(db.read(id,now,now).pending().isEmpty() && db.read(id,april,now).pending().size()==1,"dismiss");
-        String p = write(Action.PROPOSE,null,"修改",null);
-        write(Action.ADOPT,p,"采纳",null);
-        write(Action.ADOPT,null,"同刻修正",null);
-        db.version(id,Action.ADOPT,null,"旧标题",List.of(),"补录","",List.of(),march);
+        String p = write(Action.PROPOSE,null,"Edit",null);
+        write(Action.ADOPT,p,"Adopt",null);
+        write(Action.ADOPT,null,"Same-time correction",null);
+        db.version(id,Action.ADOPT,null,"Old title",List.of(),"Late entry","",List.of(),march);
         View today = db.read(id,now,now);
         check(today.pending().isEmpty() && today.current().number()==4 &&
-            today.current().text().equals("同刻修正") && db.read(id,march,now).current().number()==5,"seq");
+            today.current().text().equals("Same-time correction") && db.read(id,march,now).current().number()==5,"seq");
         check(db.read(id,march,march).equals(old),"no contamination");
         try {
             db.change(id,null,null,Map.of(prep,false,"missing",true));
@@ -103,12 +103,12 @@ public class ArkTest {
         } catch (IllegalArgumentException expected) {
             check(today.equals(db.read(id,now,now)),"atomic");
         }
-        String future = db.source("A","r","later",null,"未来片段",now.plusSeconds(10).atZone(Z));
-        String unknown = db.source(null,null,null,null,"未知片段",null);
-        db.version(id,Action.ADOPT,null,"新标题",List.of("新别名"),"修订","",
+        String future = db.source("A","r","later",null,"Future excerpt",now.plusSeconds(10).atZone(Z));
+        String unknown = db.source(null,null,null,null,"Unknown excerpt",null);
+        db.version(id,Action.ADOPT,null,"New title",List.of("New alias"),"Revision","",
             List.of(future,unknown),april);
         View review = db.read(id,april,now);
-        check(review.current().sourceRefs().isEmpty() && !review.toString().contains("片段"),"refs");
+        check(review.current().sourceRefs().isEmpty() && !review.toString().contains("excerpt"),"refs");
         check(db.read(id,now,now).history().stream().anyMatch(v -> v.number()==6 && v.sourceRefs().equals(List.of(unknown))),"unknown");
         db.change(id,now.plusSeconds(10),null,Map.of(prep,false));
         check(db.read(id,Instant.MAX,Instant.MAX).tags().containsKey(prep),"future");
@@ -118,8 +118,8 @@ public class ArkTest {
         db.change(id,null,null,Map.of(prep,true));
         db.change(id,null,null,Map.of(prep,false));
         check(!db.read(id,now,now).tags().containsKey(prep),"same instant tags");
-        check(db.search("新别名",april,april).isEmpty(),"hidden alias");
-        System.out.println("PASS 批次原子性 未来生效 未知时间 原话引用 同刻标签 历史别名");
-        System.out.println("PASS 历史隔离 补录 纳秒边界 时区 身份 检索 候选 同刻排序");
+        check(db.search("New alias",april,april).isEmpty(),"hidden alias");
+        System.out.println("PASS Atomic batch, future activation, unknown dates, source references, simultaneous tags and historical aliases");
+        System.out.println("PASS Historical isolation, late entries, nanosecond boundaries, time zones, identity, search, suggestions and ordering");
     }
 }
