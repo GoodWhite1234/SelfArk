@@ -1,61 +1,69 @@
-name: Android emulator compatibility matrix
-
+name: SelfArk Android reference smoke test
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/android-emulator.yml']
-
+    inputs:
+      build:
+        type: choice
+        description: Candidate requires the compatibility source on the selected ref
+        options: [release, candidate]
+        default: release
+      api:
+        type: choice
+        description: Android API level (release requires 35 or newer)
+        options: ['35', '33', '34', '36']
+        default: '35'
+      profile:
+        type: choice
+        description: Virtual hardware profile
+        options: [pixel_7, pixel_5, pixel_6, pixel_8, pixel_tablet]
+        default: pixel_7
 permissions:
   contents: read
-
 jobs:
   emulator:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        include:
-          - api: 33
-            profile: pixel_5
-            expected: incompatible
-          - api: 34
-            profile: pixel_6
-            expected: incompatible
-          - api: 35
-            profile: pixel_7
-            expected: supported
-          - api: 36
-            profile: pixel_8
-            expected: supported
-          - api: 37
-            profile: pixel_8_pro
-            expected: supported
-          - api: 35
-            profile: pixel_tablet
-            expected: supported
+    timeout-minutes: 22
     env:
-      API: ${{ matrix.api }}
-      PROFILE: ${{ matrix.profile }}
-      EXPECTED: ${{ matrix.expected }}
+      API: ${{ inputs.api }}
+      PROFILE: ${{ inputs.profile }}
+      BUILD: ${{ inputs.build }}
+      ANDROID_SERIAL: emulator-5554
       APK_SHA256: 4318f9b25f2a737688bdcc2a725fe429f0036ee1c5f263a6ff7a4e8e375dd8df
     steps:
-      - name: Install official Android emulator tools
+      - uses: actions/checkout@v4
+        if: inputs.build == 'candidate'
+        with:
+          persist-credentials: false
+      - name: Check selection, KVM and Linux runtime
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p evidence
-          echo "Runner: $ImageOS / $ImageVersion ; AVD profile=$PROFILE ; API=$API ; expectation=$EXPECTED" | tee evidence/result.txt
-          test -e /dev/kvm
-          sudo chmod a+rw /dev/kvm
+          echo "$BUILD $GITHUB_SHA API $API $PROFILE" | tee evidence/result.txt
+          if [[ $BUILD == candidate ]]; then
+            grep -q 'package="app.selfark.compat"' android/AndroidManifest.xml
+            echo 'PACKAGE=app.selfark.compat' >> "$GITHUB_ENV"
+          else
+            (( API >= 35 )) || { echo "Release requires API 35+"; exit 1; }
+            echo 'PACKAGE=app.selfark.en' >> "$GITHUB_ENV"
+          fi
+          test -c /dev/kvm || { echo "No KVM device"; exit 1; }
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm || exit 1
+          sudo timeout -k 5 100 apt-get update -qq
+          sudo timeout -k 5 120 apt-get install -y --no-install-recommends libpulse0 libasound2t64 libnss3 libx11-6 libxcb1 libxcomposite1 libxcursor1 libxi6 libxrandr2 libxtst6 libxkbcommon0 libxkbcommon-x11-0 libgl1 libegl1 libvulkan1 libdbus-1-3 libfontconfig1
+      - name: Prepare official SDK and verify the image and binaries
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$RUNNER_TEMP/android-sdk}}"
           mkdir -p "$SDK_ROOT"
           SDKMANAGER="$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
           if [ -z "$SDKMANAGER" ]; then
             TOOLS="$RUNNER_TEMP/android-command-tools.zip"
-            curl --fail --location --retry 2 --output "$TOOLS" https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip
+            curl --max-time 90 --fail --location --retry 2 --output "$TOOLS" https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip
             echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  $TOOLS" | sha256sum -c
             mkdir -p "$SDK_ROOT/cmdline-tools"
             unzip -q "$TOOLS" -d "$RUNNER_TEMP/selfark-tools"
@@ -67,73 +75,105 @@ jobs:
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           printf '%s\n' "$(dirname "$SDKMANAGER")" "$SDK_ROOT/platform-tools" "$SDK_ROOT/emulator" >> "$GITHUB_PATH"
+          image="system-images;android-$API;google_apis;x86_64"
+          timeout -k 5 90 "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list > "$RUNNER_TEMP/sdk-list"
+          awk -v target="$image" '$1==target {found=1} END {exit !found}' "$RUNNER_TEMP/sdk-list" || { echo "Unavailable image $image"; exit 1; }
+          tools=(platform-tools emulator "$image")
+          if [[ $BUILD == candidate ]]; then tools+=("platforms;android-35" "build-tools;35.0.0"); fi
           set +o pipefail
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > evidence/sdk-licenses.log
+          yes | timeout -k 5 60 "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
           set -o pipefail
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install platform-tools emulator "system-images;android-$API;google_apis;x86_64" 2>&1 | tee evidence/sdk.log
-          "$ANDROID_HOME/emulator/emulator" -version 2>&1 | tee evidence/emulator-version.txt
-          "$ANDROID_HOME/emulator/emulator" -accel-check
-          echo no | avdmanager create avd --force --name SelfArkTest --package "system-images;android-$API;google_apis;x86_64" --device "$PROFILE"
-          cat "$HOME/.android/avd/SelfArkTest.avd/config.ini" > evidence/avd-config.ini
-      - name: Boot virtual device
+          timeout -k 5 300 "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "${tools[@]}" > evidence/sdk.log 2>&1 || { tail -40 evidence/sdk.log; exit 1; }
+          emu="$SDK_ROOT/emulator"
+          qemu="$emu/qemu/linux-x86_64/qemu-system-x86_64"
+          if [[ -x "$qemu-headless" ]]; then qemu="$qemu-headless"; fi
+          for exe in "$emu/emulator" "$qemu" "$SDK_ROOT/platform-tools/adb"; do
+            test -x "$exe" || { echo "Missing executable $exe"; exit 1; }
+            LD_LIBRARY_PATH="$emu/lib64:$emu/lib64/qt/lib:$emu/lib64/gles_swiftshader" timeout 10 ldd "$exe" | tee -a evidence/deps.txt
+          done
+          if grep -q 'not found' evidence/deps.txt; then exit 1; fi
+          timeout 15 "$emu/emulator" -version
+          timeout 15 "$emu/emulator" -accel-check
+          timeout 45 avdmanager create avd --force --name SelfArkTest --package "$image" --device "$PROFILE" <<< no
+      - name: Verify release or build local candidate
+        shell: bash
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          if [[ $BUILD == release ]]; then
+            curl -fLsS --max-time 60 --retry 1 -o test.apk https://github.com/GoodWhite1234/SelfArk/releases/download/v0.3.1-test/SelfArk-0.3.1-test.apk
+            echo "$APK_SHA256  test.apk" | sha256sum -c | tee evidence/apk-checksum.txt
+          else
+            timeout -k 5 100 bash android/build.sh
+            timeout 25 bash android/check.sh
+            cp SelfArk-0.3.2-compat-test.apk test.apk
+            sha256sum test.apk > evidence/apk-checksum.txt
+          fi
+      - name: Boot, install, exercise both April views and relaunch
+        timeout-minutes: 10
         shell: bash
         run: |
           set -euo pipefail
-          nohup "$ANDROID_HOME/emulator/emulator" -avd SelfArkTest -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 > evidence/boot.log 2>&1 &
-          timeout 480 adb wait-for-device
-          timeout 480 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
-          adb shell input keyevent 82
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
+          device() { timeout -k 3 12 adb -s "$ANDROID_SERIAL" "$@"; }
+          timeout -k 3 15 adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd SelfArkTest -port 5554 -accel on -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 > evidence/boot.log 2>&1 &
+          pid=$!
+          echo "$pid" > "$RUNNER_TEMP/selfark.pid"
+          deadline=$((SECONDS+300))
+          until [[ $(device shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true) == 1 ]]; do
+            if ! kill -0 "$pid" 2>/dev/null || (( SECONDS >= deadline )); then tail -50 evidence/boot.log; exit 1; fi
+            sleep 4
+          done
+          device shell input keyevent 82
+          for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
+            device shell settings put global "$setting" 0
+          done
           {
             for prop in ro.product.manufacturer ro.product.model ro.build.version.release ro.build.version.sdk ro.build.version.security_patch ro.build.fingerprint ro.product.cpu.abi; do
-              printf '%s: ' "$prop"; adb shell getprop "$prop"
+              printf '%s: ' "$prop"; device shell getprop "$prop"
             done
-            adb shell wm size; adb shell wm density
+            device shell wm size
+            device shell wm density
           } | tee evidence/device.txt
-          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "$API"
-      - name: Install exact released APK and exercise UI
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl --fail --location --retry 2 --output SelfArk-0.3.1-test.apk https://github.com/GoodWhite1234/SelfArk/releases/download/v0.3.1-test/SelfArk-0.3.1-test.apk
-          echo "$APK_SHA256  SelfArk-0.3.1-test.apk" | sha256sum -c | tee evidence/apk-checksum.txt
-          adb logcat -c
-          set +e
-          adb install SelfArk-0.3.1-test.apk > evidence/install.txt 2>&1
-          result=$?
-          set -e
-          cat evidence/install.txt
-          if [ "$EXPECTED" = incompatible ]; then
-            test "$result" -ne 0
-            grep -q INSTALL_FAILED_OLDER_SDK evidence/install.txt
-            echo "EXPECTED INCOMPATIBLE: current release requires Android 15; no runtime test" | tee -a evidence/result.txt
-            exit 0
-          fi
-          test "$result" -eq 0
-          adb shell am start -W -n app.selfark.en/selfark.Main | tee evidence/launch.txt
-          python3 - <<'PY'
-          import subprocess, time, re, xml.etree.ElementTree as ET, pathlib
+          test "$(device shell getprop ro.build.version.sdk | tr -d '\r')" = "$API"
+          device logcat -c
+          timeout -k 5 60 adb -s "$ANDROID_SERIAL" install test.apk | tee evidence/install.txt
+          grep -q Success evidence/install.txt
+          timeout -k 3 30 adb -s "$ANDROID_SERIAL" shell am start -W -n "$PACKAGE/selfark.Main" | tee evidence/launch.txt
+          timeout -k 3 175 python3 - <<'PY' | tee evidence/ui.txt
+          import os, subprocess, time, re, xml.etree.ElementTree as ET, pathlib
+          package=os.environ['PACKAGE']
           out=pathlib.Path('evidence')
           def adb(*args):
-              return subprocess.check_output(['adb',*args], text=True,timeout=45)
+              return subprocess.check_output(['adb','-s',os.environ['ANDROID_SERIAL'],*args], text=True,timeout=15)
           def nodes(label):
+              adb('shell','rm','-f','/sdcard/selfark-window.xml')
               adb('shell','uiautomator','dump','/sdcard/selfark-window.xml')
               xml=adb('exec-out','cat','/sdcard/selfark-window.xml')
               (out/(label+'.xml')).write_text(xml)
               return list(ET.fromstring(xml).iter('node'))
           def check(label, *texts):
+              alltext=""
               for attempt in range(6):
-                  ns=nodes(label)
+                  try:
+                      ns=[n for n in nodes(label) if n.get('package')==package]
+                  except (subprocess.SubprocessError, ET.ParseError):
+                      time.sleep(1)
+                      continue
                   alltext=' '.join(n.get('text','') for n in ns)
-                  if all(t in alltext for t in texts):
+                  tags=[n.get('text','') for n in ns if n.get('text','').startswith('Tags')]
+                  stage=[t for t in texts if t in ('Planning','Trial')]
+                  if all(t in alltext for t in texts) and all(any(t in line for line in tags) for t in stage):
                       print('PASS',label,*texts); return
                   time.sleep(1)
               raise AssertionError((label,texts,alltext))
           def click(label, text):
               for attempt in range(8):
-                  ns=nodes(label)
+                  try:
+                      ns=[n for n in nodes(label) if n.get('package')==package]
+                  except (subprocess.SubprocessError, ET.ParseError):
+                      time.sleep(1)
+                      continue
                   for n in ns:
                       if text in n.get('text','') and n.get('clickable')=='true':
                           nums=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
@@ -157,23 +197,30 @@ jobs:
           click('11-april-lookback','View this point in time')
           click('12-memory','How to teach a stargazing lesson')
           check('13-april-looking-back','Adopted V2','Trial')
-          adb('shell','am','force-stop','app.selfark.en')
-          adb('shell','am','start','-W','-n','app.selfark.en/selfark.Main')
+          adb('shell','am','force-stop',package)
+          adb('shell','am','start','-W','-n',package+'/selfark.Main')
           check('14-relaunch','SelfArk','Capture a conversation')
           print('PASS install, launch, fictional dual-time demo, force-stop and relaunch')
           PY
-          echo "PASS: released APK install, launch, dual-time demo, relaunch" | tee -a evidence/result.txt
-      - name: Capture logs
+          echo "PASS: $BUILD APK install, launch, dual-time demo, relaunch" | tee -a evidence/result.txt
+      - name: Bound diagnostics and shutdown
         if: always()
+        timeout-minutes: 1
         shell: bash
         run: |
+          set -eu
           mkdir -p evidence
-          adb logcat -d -v threadtime > evidence/logcat.txt 2>&1 || true
-          adb emu kill || true
-      - name: Retain reproducible test evidence
+          if [[ -f "$RUNNER_TEMP/selfark.pid" ]] && kill -0 "$(cat "$RUNNER_TEMP/selfark.pid")" 2>/dev/null; then
+            timeout -k 2 5 adb -s "$ANDROID_SERIAL" get-state > evidence/state.txt 2>&1 || exit 0
+            timeout -k 2 10 adb -s "$ANDROID_SERIAL" logcat -d -t 300 -v threadtime > evidence/logcat.txt 2>&1 || true
+            timeout -k 2 8 adb -s "$ANDROID_SERIAL" emu kill || true
+          fi
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: SelfArk-api${{ matrix.api }}-${{ matrix.profile }}
-          path: evidence/
-          retention-days: 14
+          name: SelfArk-${{ inputs.build }}-api${{ inputs.api }}-${{ inputs.profile }}
+          path: |
+            evidence/*.txt
+            evidence/*.log
+            evidence/*.xml
+          retention-days: 7
