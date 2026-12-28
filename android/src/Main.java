@@ -7,7 +7,7 @@ import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import android.text.InputType;
-import app.selfark.en.R;
+import app.selfark.compat.R;
 import java.time.*;
 import java.util.*;
 import java.util.function.*;
