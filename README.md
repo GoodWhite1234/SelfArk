@@ -66,6 +66,8 @@ SelfArk 是为每一位 AI 用户设计的个人记忆库。你可以把聊天�
 - [M1 核心测试](docs/SelfArk-M1.md)
 - [MCP 接口设计](docs/SelfArk-MCP.md)
 - [M1 MCP 回归测试](docs/SelfArk-M1-MCP-test.md)
+- [用户数据主权与存储架构](docs/SelfArk-Data-Control.md)
+- [M2 测试报告及构建步骤](docs/SelfArk-M2-test.md)
 
 首版独立原创，仅使用本项目需求、合成数据、通用 SDK 和基础依赖。不参考同类项目，不提交真实对话、数据库、账号、密钥等。
 
