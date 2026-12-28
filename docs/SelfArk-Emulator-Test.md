@@ -1,7 +1,7 @@
 # Android virtual-device compatibility: test attempt record
 
-**Last updated:** 2026-12-28 06:25 UTC (14:25 China Standard Time)  
-**Status:** Blocked before device boot. No Android runtime compatibility pass has been demonstrated.
+**Last updated:** 2026-12-28 07:04 UTC (15:04 China Standard Time)  
+**Status:** One Android 15 reference AVD smoke test passed. Other Android versions and physical/OEM devices remain unverified.
 
 ## Release under test
 
@@ -46,9 +46,37 @@ The [job log](https://github.com/GoodWhite1234/SelfArk/actions/runs/52234991425/
 
 The unpublished API 33 compatibility candidate now also rejects malformed unpaired UTF-16 surrogates before persisting JSON, with a host regression test. Core T01–T08, migration, build and signing checks passed; its APK has not been published or emulator-tested.
 
+### Run 4: first successful Android 15 reference smoke test
+
+[Run 4](https://github.com/GoodWhite1234/SelfArk/actions/runs/52239632230), workflow commit [2f08563](https://github.com/GoodWhite1234/SelfArk/commit/2f085631be1547243b0895ee25a148c27f927105), completed **Success** in 2m 51s (emulator job 2m 47s). The exact released v0.3.1-test APK passed the SHA-256 verification step (log: `test.apk: OK`). The explicit AVD registry path and discovery checks resolved the preceding boot blocker. The [job log](https://github.com/GoodWhite1234/SelfArk/actions/runs/52239632230/job/161545924314#step:6:109) provides the following measured device properties.
+
+| Property | Observed value |
+|---|---|
+| Intended AVD hardware profile | Pixel 7 |
+| Manufacturer / reported model | Google / sdk_gphone64_x86_64 |
+| Android release / API | 15 / 35 |
+| Security patch | 2024-09-05 |
+| Build fingerprint | google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys |
+| ABI | x86_64 |
+| Display | 1080 x 2400, density 420 dpi |
+
+| Test | Result |
+|---|---|
+| Boot and ADB device/API verification | Pass |
+| APK streamed install | Pass: Success |
+| Cold start of app.selfark.en/selfark.Main | Pass: Status ok, TotalTime 1296 ms |
+| Home screen | PASS 01-home SelfArk Capture a conversation |
+| Fictional demo | PASS 03-demo Fictional demo |
+| April as-known view | PASS 07-april-as-known Adopted V2 Planning |
+| April looking-back view | PASS 13-april-looking-back Adopted V2 Trial |
+| Force-stop and relaunch | PASS 14-relaunch SelfArk Capture a conversation |
+| Workflow final result | PASS: release APK install, launch, dual-time demo, relaunch |
+
+The [diagnostic artifact](https://github.com/GoodWhite1234/SelfArk/actions/runs/52239632230/artifacts/18026942914) is listed as 26.4 KB with SHA-256 `26d066d735f6a982d45c2f165cc4d3f3e1bd89cbe24bf8ab55fb59cd85a9f0d1`. The browser download did not complete during review, so artifact contents and digest were not independently inspected. These results are from the public Actions job log, not an OEM phone. No broad device-compatibility claim is made; Android 13/14/16/17, system file-picker export and restore, full Keystore persistence across reboot, and actual manufacturer hardware remain outstanding.
+
 ## Test scope and outstanding checks
 
-The checked-in [workflow](https://github.com/GoodWhite1234/SelfArk/blob/main/.github/workflows/android-emulator.yml) is intended to record model, Android release, API, build fingerprint, security patch, CPU ABI, screen dimensions and density. On a successful boot it will verify the released APK checksum, install it, launch the UI, exercise the fictional stargazing dual-time demo (April Planning versus Trial), force-stop and relaunch, and collect logs and UI XML. On API 33 and 34 the current release should reject installation due to its minimum API 35, but this rejection has not yet been observed in an emulator.
+The checked-in [workflow](https://github.com/GoodWhite1234/SelfArk/blob/main/.github/workflows/android-emulator.yml) is intended to record model, Android release, API, build fingerprint, security patch, CPU ABI, screen dimensions and density. Run 4 confirmed the release checksum, installation, UI launch, fictional stargazing dual-time demo (April Planning versus Trial), and force-stop/relaunch; the workflow produced a diagnostic artifact. This evidence is scoped to one API 35 Google AVD. On API 33 and 34 the current release should reject installation due to its minimum API 35, but this rejection has not yet been observed in an emulator.
 
 Previous Java unit/integration tests, host-side storage and backup/migration checks, and APK signing and static checks passed; those checks are separate from Android runtime validation. Android Keystore persistence, system file-picker export/import, reboot, deletion, offline fallback, OEM storage behavior, and physical-device acceptance still require tests.
 
@@ -62,9 +90,9 @@ Google AVDs do not emulate Samsung One UI, Xiaomi HyperOS, OPPO ColorOS, vivo fi
 
 ## Next steps
 
-1. Install the Linux emulator runtime dependencies (including libpulse), verify the executable and KVM access, and bound log-capture commands with explicit timeouts so setup errors do not stall the job.
+1. Completed for the API 35 reference: Linux runtime dependencies, executable, KVM, explicit AVD registry, and bounded diagnostics.
 2. Verify available SDK image packages rather than assuming the requested API 37 image exists.
-3. Run one Android 15 reference profile first, then expand the matrix once its full install and UI test succeeds.
+3. Completed: Android 15 reference install and UI smoke test. Expand in small batches to avoid unnecessary resource use.
 4. Test the Android 13+ candidate on supported profiles before publishing it; use actual devices or approved remote labs for vendor firmware validation.
 
 This report documents observed evidence and remaining work only. It does not certify device compatibility or replace physical-device testing.
