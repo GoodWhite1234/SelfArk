@@ -3,6 +3,8 @@ set -eu
 cd "$(dirname "$0")"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -encoding UTF-8 -Xlint:all,-options -Werror -d "$out" Ark.java ArkTest.java MemoryTools.java MemoryToolsTest.java
+java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -encoding UTF-8 -Xlint:all,-options -Werror -d "$out" *.java
 java -cp "$out" selfark.ArkTest
 java -cp "$out" selfark.MemoryToolsTest
+java -cp "$out" selfark.MobileTest
+python3 restart.py "$out"

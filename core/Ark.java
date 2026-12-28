@@ -159,4 +159,79 @@ public final class Ark {
         }
         return Set.copyOf(result);
     }
+    synchronized String tagName(String id) { return tags.get(id).name(); }
+    synchronized Set<String> ids() { return Set.copyOf(objects.keySet()); }
+    synchronized Collection<Source> originals() { return List.copyOf(sources.values()); }
+    synchronized String label(String group, String name) {
+        for (Tag t:tags.values()) if (t.group.equals(group) && t.name.equals(name)) return t.id;
+        return tag(group,name,null);
+    }
+    synchronized String archive() {
+        return Json.encode(Map.of("schema","selfark.archive/1","objects",objects.values(),
+            "sources",sources.values(),"tags",tags.values(),"versions",versions,
+            "events",events,"seq",seq,"extensions",Map.of()));
+    }
+    // Only for authenticated internal snapshots. External archives require M3 validation.
+    static Ark reopen(String json, Supplier<Instant> clock) {
+        Map<?,?> root=(Map<?,?>)Json.parse(json);
+        require("selfark.archive/1".equals(root.get("schema")));
+        Ark db=new Ark(clock);
+        db.seq=(Long)root.get("seq");
+        for (MemoryObject v:rows(root,"objects",MemoryObject.class)) db.objects.put(v.id,v);
+        for (Tag v:rows(root,"tags",Tag.class)) db.tags.put(v.id,v);
+        for (Source v:rows(root,"sources",Source.class)) db.sources.put(v.id,v);
+        db.versions.addAll(rows(root,"versions",Version.class));
+        db.events.addAll(rows(root,"events",ObjectTag.class));
+        return db;
+    }
+    private static <T> List<T> rows(Map<?,?> root,String key,Class<T> type) {
+        List<T> result=new ArrayList<>();
+        for (Object item:(List<?>)root.get(key)) {
+            Map<?,?> m=(Map<?,?>)item;
+            if (type==MemoryObject.class) result.add(type.cast(new MemoryObject(
+                (String)m.get("id"),
+                (String)m.get("kind"),
+                Instant.parse((String)m.get("createdAt")),
+                (Long)m.get("seq"))));
+            if (type==Source.class) result.add(type.cast(new Source(
+                (String)m.get("id"),
+                (String)m.get("provider"),
+                (String)m.get("requestId"),
+                (String)m.get("messageId"),
+                (String)m.get("speaker"),
+                (String)m.get("rawText"),
+                m.get("occurredAt")==null ? null : ZonedDateTime.parse((String)m.get("occurredAt")),
+                Instant.parse((String)m.get("recordedAt")),
+                (Long)m.get("seq"))));
+            if (type==Tag.class) result.add(type.cast(new Tag(
+                (String)m.get("id"),
+                (String)m.get("group"),
+                (String)m.get("name"),
+                (String)m.get("parentId"))));
+            if (type==Version.class) result.add(type.cast(new Version(
+                (String)m.get("id"),
+                (String)m.get("objectId"),
+                (Long)m.get("seq"),
+                Math.toIntExact((Long)m.get("number")),
+                Action.valueOf((String)m.get("action")),
+                (String)m.get("targetId"),
+                (String)m.get("title"),
+                ((List<?>)m.get("aliases")).stream().map(String.class::cast).toList(),
+                (String)m.get("text"),
+                (String)m.get("reason"),
+                ((List<?>)m.get("sourceRefs")).stream().map(String.class::cast).toList(),
+                Instant.parse((String)m.get("effectiveAt")),
+                Instant.parse((String)m.get("recordedAt")))));
+            if (type==ObjectTag.class) result.add(type.cast(new ObjectTag(
+                (String)m.get("id"),
+                (String)m.get("objectId"),
+                (String)m.get("tagId"),
+                (Boolean)m.get("on"),
+                Instant.parse((String)m.get("effectiveAt")),
+                Instant.parse((String)m.get("recordedAt")),
+                (Long)m.get("seq"),
+                (String)m.get("sourceRef"))));
+        }
+        return result;
+    }
 }
