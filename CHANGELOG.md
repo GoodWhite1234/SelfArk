@@ -1,22 +1,27 @@
 # Changelog
 
-## Unreleased
-- 2026-12-27：初始化项目文档，确立 M1–M3 验收阶段和隐私边界。
-- 尚未验收内核、APK 或发布。
+## 0.3.1-test · English edition
 
-## 2026-12-28 · M1 / M2 测试里程碑
+- English interface, samples, documentation, architecture overview and test messages. Chinese input and offline classification remain available. Matching vocabulary supports bilingual search.
+- The separate Android 15+ test package app.selfark.en leaves M2 and M3 installed. No archive schema change. Device acceptance remains open.
 
-- M1：五类记录、双时间查询、T01–T08 与 MCP 七接口权限测试通过，对应可回退节点 `938af47`。
-- M2：增加本地 Android 四入口、AES-256-GCM/Android Keystore 加密持久化方案、离线分类、选段分享和导出；独立 JVM 与桌面 SQLite 回归通过，Android 15+ 测试 APK 已签名交付。真机启动、系统分享、Android 加密存储与备份仍待验。尚未正式发布。
-- 用户数据主权与未来 MCP 接入原则记录在 `docs/SelfArk-Data-Control.md` 和 `docs/SelfArk-MCP.md`。
+## v0.3-test · Public preview
 
-## 2026-12-28 · M3 测试里程碑
+- M1–M3 host tests and APK static checks passed. The early preview is open for feedback using fictional data. Physical-device testing remains incomplete.
+- The project founder approved the Apache License 2.0.
 
-- 增加 JSON 完整备份、空库恢复、M2 旧格式迁移、未知扩展保留、删除和清空；异常恢复原子拒绝、旧授权失效、共享原话边界等回归通过。
-- Android 15+ 的 0.3-test 独立测试包（app.selfark.m3）编译签名及静态检查通过。未通过真机验收，未正式发布。
-- 维护迁移与删除设计以及发布前检查清单；独立加密 .selfark 备份仍预留。
+## 2026-12-28 · M3 testing milestone
 
-## v0.3-test · 公开试用
+- Added full JSON backup, restore to an empty library, M2 migration, unknown extension preservation, deletion and reset. Regression tests covered atomic rejection, expired grants and shared messages.
+- The standalone Android 15+ 0.3-test APK (app.selfark.m3) passed compilation, signing and static checks. Device acceptance and stable release were pending.
+- Updated the migration and deletion design and release checklist. Portable encrypted .selfark backups remain reserved.
 
-- M1–M3 主机测试及 APK 静态验证通过。开放公众使用虚构样例进行体验和反馈；真机验收未完成，非生产稳定版。
-- 发起人确认采用 Apache-2.0 开源许可。
+## 2026-12-28 · M1 and M2 testing milestones
+
+- M1 passed tests for five record types, dual-time queries, T01–T08 and seven MCP access boundaries. Rollback point 938af47.
+- M2 introduced four Android entry points, AES-256-GCM with Android Keystore, offline classification, excerpt sharing and export. Independent JVM and desktop SQLite regressions passed. A signed Android 15+ APK was delivered for testing. Device startup, system sharing, encrypted Android storage and backup behavior remained unverified. No stable release.
+- See [data ownership](docs/SelfArk-Data-Control.md) and [MCP](docs/SelfArk-MCP.md).
+
+## 2026-12-27 · Initial development
+
+- Established M1–M3 acceptance milestones and privacy boundaries. Core, APK and release acceptance were pending.

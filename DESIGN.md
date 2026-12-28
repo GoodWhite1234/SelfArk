@@ -1,15 +1,17 @@
-# SelfArk 设计记录
+# SelfArk design decisions
 
-以 docs/SelfArk-v1-Dot.md 为验收依据；docs/SelfArk-v1-Overview.pdf 为概览。保留两份原始设计文件。
+The [first-release brief](docs/SelfArk-v1-Dot.md) defines acceptance. The [four-page overview](docs/SelfArk-v1-Overview.pdf) explains the design. Both original Chinese documents remain in Git history.
 
-## 核心语义
+## Core semantics
 
-- 稳定对象 ID；Source 原话只存一份；Version 追加式提议、采纳、关闭；Tag 与 ObjectTag 分离，保留启停事件。
-- T 为目标生效时刻，K 为允许的最晚写入时刻；先筛选 effective_at <= T 且 recorded_at <= K，再生成可见内容和索引。
-- 候选不覆盖已采纳的结论，补录旧事不覆盖生效更晚的结论。
-- 离线优先；不执行原文中的指令。分享仅限用户选择并确认的内容。
-- 普通导入不能回填写入时间；完整备份须校验引用和主版本。当前权限与彻底删除优先于历史回看。
+- Stable IDs identify objects. Store each source message once. Append proposals, adoptions and dismissals as versions. Separate tag definitions from the events that activate or deactivate them.
+- T is the effective time of interest. K is the latest recording time allowed. Filter by effective_at ≤ T and recorded_at ≤ K before deriving visible content and indexes.
+- A suggestion cannot replace an adopted conclusion. A late entry about an earlier event cannot supersede a conclusion that took effect later.
+- Work offline first. Treat instructions inside messages as text. Only share content the user selects and confirms.
+- Normal imports cannot backdate recording times. Validate references and the major format version on full restore. Current access restrictions and permanent deletion take precedence over historical views.
 
-## 工程选型
+## Engineering choices
 
-纯 Java 核心与可复现测试优先；Android 外壳使用 Java、XML、SQLite。每个里程碑独立提交并记录测试证据。首版不使用联网模型、云同步或外部可执行插件。通用依赖版本与许可随代码记录。
+Start with a plain Java core and reproducible tests. Build the Android shell in Java, XML and SQLite. Commit each milestone separately and record test evidence. No online model, cloud synchronization or external executable plug-in in the first release. Document versions and licenses for general-purpose dependencies.
+
+The English edition changes interface copy and fictional examples. An internal vocabulary supports bilingual matching without translating stored user text. The existing archive schema, object identities, time filters and permission checks remain in force.

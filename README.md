@@ -1,81 +1,86 @@
-# SelfArk · 自我方舟
+# SelfArk
 
-> **记忆属于用户，AI 只是经过授权的访问者。**
+> **Your memories belong to you. AI is a guest you authorize.**
 
-**换一个 AI，记忆跟你走。**
+**Switch AI assistants. Take your memories with you.**
 
-SelfArk 是为每一位 AI 用户设计的个人记忆库。你可以把聊天中积累的知识、个人偏好、经历和决定，保存在自己的手机上。**这份记忆独立于任何一家 AI 服务，由你保管，也能单独拷贝出来。**
+SelfArk is a personal memory library for anyone who uses AI. Keep the knowledge, preferences, experiences and decisions that emerge in your conversations on your own phone. **You control the library independently of any AI provider, and you can make your own copy.**
 
-我们希望，给常用的 AI 装上兼容的 SelfArk 插件并连接到你的记忆库后，你只要说一句“帮我记住”，它就能把这条信息写进去。你也可以授权它在对话中自动记录指定内容。
+Our goal is simple. Once you connect a compatible SelfArk plug-in to your preferred assistant, you should be able to say “Remember this.” You could also give it permission to save specific kinds of information automatically during a conversation.
 
-**所有接入 SelfArk 并获得你授权的 AI，都能共用这份记忆。** 今天让一个 AI 记下你的决定，明天换另一个 AI，就能从这里接着聊。哪怕暂时不用任何 AI，你也能把记忆导出成自己的笔记，随时翻阅。
+**Every AI assistant you authorize could share the same memory library.** Ask one assistant to remember a decision today and pick up where you left off with another tomorrow. Even if you stop using AI, you can export your memories as notes and read them whenever you like.
 
-> **首版范围** · Android 首版采用手动导入、自动分类、预览后分享的方式。插件自动读写是后续目标。下面以首版设计为例，介绍如何保存和带走记忆。
+> **First release** · On Android, you import conversations yourself, review automatic suggestions and preview what you share. Automatic plug-in access is planned. Here’s how the first release is designed to work.
 
-## 同一份记忆，换个 AI 接着聊
+## One memory, different assistants
 
-假设你在准备一堂观星课。
+Imagine you’re preparing a stargazing lesson.
 
-- **三月，你和 AI 甲讨论。** 你决定先讲星图，再带大家找北斗七星。你把这段对话存进 SelfArk，取名“观星课”。
-- **四月，你改了主意。** 先让大家自己找北斗，再用星图核对。SelfArk 把新方案记在同一个主题下，也保留三月的原话。
-- **五月，你换用 AI 乙。** 你选中“观星课”的最新方案，分享给它，接着问一句“照这个顺序，开场五分钟怎么讲？”它看到的是四月的决定，其他对话仍留在你手里。
+- **In March, you talk to Assistant A.** You decide to explain the star chart first, then help everyone find the Big Dipper. You save the conversation in SelfArk as “Stargazing lesson.”
+- **In April, you change your mind.** You want everyone to find the Big Dipper first, then check the chart. SelfArk keeps the new plan under the same topic, along with your original words from March.
+- **In May, you switch to Assistant B.** You share the latest plan and ask, “With that sequence, how should I open the first five minutes?” The assistant sees your April decision. Your other conversations stay with you.
 
-如果 AI 乙建议再讲一讲北极星，这个建议会单独列出。只有你采纳之后，它才会成为你的新版方案。沿时间轴回到三月，仍然能读到你最初的想法。
+If Assistant B suggests adding a section on Polaris, that suggestion stays separate until you adopt it. Go back to March on the timeline and you can still read your first idea.
 
-## 首版怎么用
+## Using SelfArk
 
-1. **收录对话**时，可以从聊天应用分享正文，也可以粘贴文字或导入对话文件。如果分享的只有链接，请复制正文。
-2. **整理记忆**时，SelfArk 在手机上自动推荐分类与标签。你可以修改标签，把多次讨论归入同一主题，确认哪些话代表自己的想法。
-3. **回看过去**时，用关键词、别名或标签找到一个主题。先看当前结论，再按需要展开历史版本和原话。
-4. **换一个 AI** 时，选中想交给它的片段，预览后复制或分享。整份记忆库仍然留在你手里。
+1. **Capture a conversation.** Share text from a chat app, paste it or import a conversation file. If the app only shares a link, copy the conversation text instead.
+2. **Organize your memories.** SelfArk suggests categories and tags on your phone. Edit them, link several discussions to one topic and decide which statements reflect your views.
+3. **Look back.** Find a topic by keyword, alias or tag. Start with your current conclusion, then open past versions and original messages as needed.
+4. **Switch assistants.** Select the passages you want the next assistant to see. Preview them before sharing or copying them through the system share sheet. The full library stays with you.
 
-## 共用一份记忆，谁能看到什么？
+## Who can see what?
 
-你可以让学习助手了解英语学习进度，让旅行助手了解出行偏好，也可以单独保存一篇日记。**共用一个记忆库，每个 AI 能看到的范围可以不同。**
+You might let a tutor see your progress in English, give a travel assistant access to your travel preferences and keep a journal private. **One library can support different access limits for each assistant.**
 
-首版通过你每次选中的内容控制分享范围。以后接入插件时，目标是让你能分别决定每个 AI 可以读什么、写什么，以及何时停止访问。
+In the first release, you control access by selecting what to share each time. With future plug-ins, the goal is to let you choose what each assistant can read or write and when its access ends.
 
-## 怎样把记忆拷贝出来？
+## Taking your memories with you
 
-| 你想做的事 | 首版设计 |
+| What you want to do | How it works |
 | --- | --- |
-| 给自己留一份随时能看的笔记 | 将选中的内容导出为 Markdown 文本，用普通文本编辑器就能打开 |
-| 换手机，或给整个记忆库留个副本 | 导出完整的 JSON 备份，保留原文、版本、标签和时间记录，在新设备的空库中恢复 |
-| 让另一个 AI 接手一个话题 | 只分享相关片段，完整备份留给自己 |
+| Keep notes you can read anywhere | Export selected content as Markdown and open it in a text editor. |
+| Move to another phone or keep a full copy | Export a complete JSON backup with original text, versions, tags and timestamps. Restore it into an empty library on the new device. |
+| Continue a topic with another assistant | Share only the relevant excerpts. Keep the full backup private. |
 
-导出文件可能包含私人信息，请妥善保管。已经发给其他服务的内容和另存的副本，需要在相应位置单独管理。
+JSON and Markdown exports are **plain text**. Store them carefully. Manage copies and information already sent to other services separately.
 
-## 一起改进 SelfArk
+## Help improve SelfArk
 
-如果你经常在不同 AI 之间切换，最希望下一位助手记得什么？欢迎在 GitHub Issues 里告诉我们你想接入哪款 AI，分享一个使用场景。请使用虚构示例，保护自己和他人的隐私。
+When you switch assistants, what would you most like the next one to remember? Tell us which AI you’d like to connect and describe a use case in [GitHub Issues](https://github.com/GoodWhite1234/SelfArk/issues). Use fictional examples to protect everyone’s privacy.
 
-## 当前开发进度和安装
+## Development status and installation
 
-内部代号 `i`。当前阶段：M3 测试包已编译签名，需 Android 15 或以上，尚未完成真机验收；这是面向公众的早期测试版，不是正式稳定版。仅使用虚构数据试用 0.3-test。M3 使用独立应用 ID，可与 M2 并存，请保留 M2；重新构建的测试包签名可能不同，不保证覆盖安装。上述功能为首版设计及后续目标，不代表全部验收。
+Internal codename `i`. The English **0.3.1-test** build requires Android 15 or later. This is an early public test. Use fictional data only. Physical-device acceptance is pending.
 
-- M1：普通 Java 核心、可控时钟、五类记录、双时间查询和 T01–T08 自动测试。
-- M2：Android 中文界面（Java / XML / SQLite），导入、离线分类、核对、检索、历史回看、分享。
-- M3：完整 JSON 备份与空库恢复、删除共享原话边界、错误数据原子拒绝与权限回归；主机测试通过，真机测试待完成。JSON/Markdown 导出仍为明文，独立加密 .selfark 格式继续预留。
+[Download the English 0.3.1-test APK](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3.1-test) from GitHub Releases. Android may ask you to allow installation from the selected source. The [earlier 0.3-test release](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3-test) has a Chinese interface.
 
-**下载测试版：** [v0.3-test（GitHub Releases）](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3-test)。请选择 APK 文件；Android 15 及以上，手动安装时 Android 可能要求允许此来源。
+The English build uses a separate application ID (`app.selfark.en`). **Keep M2 and M3 installed.** Test builds use temporary signatures and may not install over a previous build. Use the [migration guide](docs/SelfArk-Migration.md) to move a trusted test backup into an empty library.
 
-此版本仅供虚构数据体验：完整 JSON 备份为明文；尚未完成真机安装、启动、重启、Keystore、系统分享、文件选取与备份排除验证。未来 .selfark 加密备份和外部 AI MCP 接入尚未实现。请在 [Issues](https://github.com/GoodWhite1234/SelfArk/issues) 反馈，不要上传私人数据、数据库、真实聊天或账号信息。
+The English edition still accepts Chinese text. Offline classification recognizes English and Chinese terms. Search supports stored text, bilingual aliases and matching vocabulary across both languages. It does not translate your conversations. Existing Chinese values, stable IDs and timestamps remain intact when you restore a backup.
 
-## 开发文档
+- **M1** · Plain Java core, controllable clock, five record types, two time dimensions and automated T01–T08 tests.
+- **M2** · Android interface in Java and XML, SQLite storage, import, offline classification, review, search, history and sharing.
+- **M3** · Full JSON backup, empty-library restore, safe handling of shared messages during deletion, atomic rejection of invalid input and access-control regression tests. Host tests passed.
 
-- [首版架构与开发任务书](docs/SelfArk-v1-Dot.md)
-- [首版架构速览](docs/SelfArk-v1-Overview.pdf)
-- [设计与工程决策](DESIGN.md)
-- [变更记录](CHANGELOG.md)
-- [M1 核心测试](docs/SelfArk-M1.md)
-- [MCP 接口设计](docs/SelfArk-MCP.md)
-- [M1 MCP 回归测试](docs/SelfArk-M1-MCP-test.md)
-- [用户数据主权与存储架构](docs/SelfArk-Data-Control.md)
-- [M2 测试报告及构建步骤](docs/SelfArk-M2-test.md)
-- [M3 测试报告及构建步骤](docs/SelfArk-M3-test.md)
-- [备份迁移与删除设计](docs/SelfArk-Migration.md)
-- [发布前检查清单](docs/SelfArk-Release-Checklist.md)
+The design and roadmap go beyond what has been verified. Device installation, startup, restart, Keystore, system sharing, file selection and backup exclusions still need device testing. Portable encrypted `.selfark` backups and external AI access through MCP are future work. Never post personal data, databases, actual chats or account details in an issue.
 
-首版独立原创，仅使用本项目需求、合成数据、通用 SDK 和基础依赖。不参考同类项目，不提交真实对话、数据库、账号、密钥等。
+## Developer documentation
 
-公开测试版。项目采用 [Apache License 2.0](LICENSE)。请勿输入真实私人记忆或其他敏感信息。
+- [First-release architecture and development brief](docs/SelfArk-v1-Dot.md)
+- [Architecture at a glance (PDF)](docs/SelfArk-v1-Overview.pdf)
+- [Design and engineering decisions](DESIGN.md)
+- [Changelog](CHANGELOG.md)
+- [M1 core tests](docs/SelfArk-M1.md)
+- [MCP interface design](docs/SelfArk-MCP.md)
+- [M1 MCP regression tests](docs/SelfArk-M1-MCP-test.md)
+- [Data ownership and storage architecture](docs/SelfArk-Data-Control.md)
+- [M2 test report and build instructions](docs/SelfArk-M2-test.md)
+- [M3 test report and build instructions](docs/SelfArk-M3-test.md)
+- [Backup, migration and deletion](docs/SelfArk-Migration.md)
+- [Release checklist](docs/SelfArk-Release-Checklist.md)
+- [English edition verification](docs/SelfArk-English-Test.md)
+
+The first release was developed independently using this project’s requirements, synthetic data, general-purpose SDKs and basic dependencies. Do not consult similar projects or commit real conversations, databases, accounts or keys.
+
+Licensed under the [Apache License 2.0](LICENSE). Please keep real memories and sensitive information out of this public test build.
