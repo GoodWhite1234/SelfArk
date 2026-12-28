@@ -2,10 +2,12 @@
 set -eu
 cd "$(dirname "$0")"
 bt="${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/35.0.0"
-apk=../SelfArk-M2.apk
+apk=../SelfArk-M3.apk
 "$bt/apksigner" verify --verbose "$apk"
 "$bt/zipalign" -c 4 "$apk"
-if "$bt/aapt" dump permissions "$apk" | grep -q uses-permission; then exit 1; fi
+permissions=$("$bt/aapt" dump permissions "$apk")
+grep -Fx "package: app.selfark.m3" <<< "$permissions"
+if grep -q uses-permission <<< "$permissions"; then exit 1; fi
 manifest=$("$bt/aapt" dump xmltree "$apk" AndroidManifest.xml)
 for attr in allowBackup fullBackupContent usesCleartextTraffic; do
     grep -E "android:$attr.*0x0$" <<< "$manifest"
