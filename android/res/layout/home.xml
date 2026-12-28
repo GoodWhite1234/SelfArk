@@ -1,0 +1,3 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F4F7F4" android:fillViewport="true" android:importantForAutofill="noExcludeDescendants" android:importantForContentCapture="noExcludeDescendants">
+ <LinearLayout android:id="@+id/column" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="22dp"/>
+</ScrollView>
