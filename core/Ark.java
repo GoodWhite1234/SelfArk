@@ -43,19 +43,26 @@ public final class Ark {
         if (!valid) throw new IllegalArgumentException("Invalid record or reference");
     }
     public synchronized String create(String kind) {
+        require(present(kind));
         String id = uuid();
         objects.put(id,new MemoryObject(id,kind,clock.get(),++seq));
         return id;
     }
     public synchronized String source(String provider, String request, String message,
                                       String speaker, String raw, ZonedDateTime occurred) {
-        require(raw != null && !raw.isBlank());
+        require(present(raw));
+        if(request!=null) {
+            require(present(provider) && present(request) && present(message));
+            require(sources.values().stream().noneMatch(s->request.equals(s.requestId) &&
+                provider.equals(s.provider) && message.equals(s.messageId)));
+        }
         String id = uuid();
         sources.put(id,new Source(id,provider,request,message,speaker,raw,occurred,clock.get(),++seq));
         return id;
     }
     // Immutable parent links to existing nodes make cycles impossible.
     public synchronized String tag(String group, String name, String parent) {
+        require(present(group) && present(name));
         require(parent == null || tags.containsKey(parent));
         String id = uuid();
         tags.put(id,new Tag(id,group,name,parent));
@@ -65,6 +72,9 @@ public final class Ark {
             String title, List<String> aliases, String text, String reason,
             List<String> refs, Instant effective) {
         require(objects.containsKey(object) && action != null && sources.keySet().containsAll(refs));
+        require(present(title) && text!=null && (action==Action.DISMISS || present(text)));
+        require(aliases.stream().allMatch(Ark::present) && new HashSet<>(refs).size()==refs.size());
+        if(reason==null) reason="";
         require(action != Action.DISMISS || target != null);
         if (target != null) {
             Version base = versions.stream().filter(v -> v.id.equals(target) &&
@@ -166,32 +176,187 @@ public final class Ark {
         for (Tag t:tags.values()) if (t.group.equals(group) && t.name.equals(name)) return t.id;
         return tag(group,name,null);
     }
-    synchronized String archive() {
-        return Json.encode(Map.of("schema","selfark.archive/1","objects",objects.values(),
-            "sources",sources.values(),"tags",tags.values(),"versions",versions,
-            "events",events,"seq",seq,"extensions",Map.of()));
+    private Map<?,?> extensions=Map.of();
+    private long generation;
+    synchronized boolean contains(String id) { return objects.containsKey(id); }
+    synchronized long generation() { return generation; }
+    synchronized boolean hasExtensions() { return !extensions.isEmpty(); }
+    synchronized boolean empty() {
+        return objects.isEmpty() && sources.isEmpty() && tags.isEmpty() &&
+            versions.isEmpty() && events.isEmpty() && extensions.isEmpty();
     }
-    // Only for authenticated internal snapshots. External archives require M3 validation.
-    static Ark reopen(String json, Supplier<Instant> clock) {
+    private Map<String,Object> fields() {
+        Map<String,Object> data=new TreeMap<>();
+        data.put("schema","selfark.archive/1");
+        data.put("objects",objects.values());
+        data.put("sources",sources.values());
+        data.put("tags",tags.values());
+        data.put("versions",versions);
+        data.put("events",events);
+        data.put("seq",seq);
+        data.put("extensions",extensions);
+        return data;
+    }
+    synchronized String archive() { return Json.encode(fields()); }
+    private static String digest(Map<?,?> data) {
+        try {
+            byte[] bytes=Json.encode(data).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return Base64.getEncoder().encodeToString(
+                java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch(java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+    }
+    synchronized String backup() {
+        Map<String,Object> data=fields();
+        data.put("sha256",digest(data));
+        return Json.encode(data);
+    }
+    synchronized void restore(String json,boolean allowLegacy) {
+        require(empty());
         Map<?,?> root=(Map<?,?>)Json.parse(json);
-        require("selfark.archive/1".equals(root.get("schema")));
+        if(root.containsKey("sha256")) {
+            Object expected=root.remove("sha256");
+            require(digest(root).equals(expected));
+        } else require(allowLegacy);
+        Ark next=decode(root,clock);
+        objects.putAll(next.objects);
+        sources.putAll(next.sources);
+        tags.putAll(next.tags);
+        versions.addAll(next.versions);
+        events.addAll(next.events);
+        extensions=next.extensions;
+        seq=next.seq;
+        generation++;
+    }
+    synchronized void clearAll() {
+        objects.clear();
+        versions.clear();
+        tags.clear();
+        sources.clear();
+        events.clear();
+        seq=0;
+        extensions=Map.of();
+        generation++;
+    }
+    synchronized void delete(String id,boolean discardAllExtensions) {
+        require(objects.containsKey(id) && (extensions.isEmpty() || discardAllExtensions));
+        Set<String> affected=new HashSet<>();
+        Set<String> labels=new HashSet<>();
+        for(Version v:versions) if(id.equals(v.objectId)) affected.addAll(v.sourceRefs);
+        for(ObjectTag e:events) if(id.equals(e.objectId)) {
+            affected.add(e.sourceRef);
+            labels.add(e.tagId);
+        }
+        versions.removeIf(v->id.equals(v.objectId));
+        events.removeIf(e->id.equals(e.objectId));
+        objects.remove(id);
+        for(Version v:versions) affected.removeAll(v.sourceRefs);
+        for(ObjectTag e:events) {
+            affected.remove(e.sourceRef);
+            labels.remove(e.tagId);
+        }
+        for(Tag tag:tags.values()) labels.remove(tag.parentId);
+        sources.keySet().removeAll(affected);
+        tags.keySet().removeAll(labels);
+        extensions=Map.of();
+        generation++;
+    }
+    static Ark reopen(String json,Supplier<Instant> clock) {
+        return decode((Map<?,?>)Json.parse(json),clock);
+    }
+    private static Ark decode(Map<?,?> root,Supplier<Instant> clock) {
         Ark db=new Ark(clock);
+        require(root.keySet().equals(db.fields().keySet()) && "selfark.archive/1".equals(root.get("schema")));
         db.seq=(Long)root.get("seq");
-        for (MemoryObject v:rows(root,"objects",MemoryObject.class)) db.objects.put(v.id,v);
-        for (Tag v:rows(root,"tags",Tag.class)) db.tags.put(v.id,v);
-        for (Source v:rows(root,"sources",Source.class)) db.sources.put(v.id,v);
+        require(db.seq>=0 && db.seq<Long.MAX_VALUE-1000000 && root.get("extensions") instanceof Map);
+        db.extensions=(Map<?,?>)root.get("extensions");
+        for(MemoryObject v:rows(root,"objects",MemoryObject.class)) require(db.objects.put(v.id,v)==null);
+        for(Tag v:rows(root,"tags",Tag.class)) require(db.tags.put(v.id,v)==null);
+        for(Source v:rows(root,"sources",Source.class)) require(db.sources.put(v.id,v)==null);
         db.versions.addAll(rows(root,"versions",Version.class));
         db.events.addAll(rows(root,"events",ObjectTag.class));
+        db.validate();
         return db;
+    }
+    private static boolean present(String text) { return text!=null && !text.isBlank(); }
+    private static void unique(Set<String> ids,String id) {
+        require(present(id) && UUID.fromString(id).toString().equals(id) && ids.add(id));
+    }
+    private void order(Set<Long> used,long n) { require(n>0 && n<=seq && used.add(n)); }
+    private void sourceBefore(String id,long n) {
+        require(sources.containsKey(id) && sources.get(id).seq<n);
+    }
+    private void validate() {
+        Set<String> ids=new HashSet<>(), rooted=new HashSet<>(), closed=new HashSet<>();
+        Set<Long> used=new HashSet<>();
+        Set<List<String>> messages=new HashSet<>();
+        for(MemoryObject o:objects.values()) {
+            unique(ids,o.id); order(used,o.seq); require(present(o.kind));
+        }
+        for(Source s:sources.values()) {
+            unique(ids,s.id); order(used,s.seq); require(present(s.rawText));
+            if(s.requestId!=null) require(present(s.provider) && present(s.requestId) && present(s.messageId)
+                && messages.add(List.of(s.provider,s.requestId,s.messageId)));
+        }
+        for(Tag tag:tags.values()) {
+            unique(ids,tag.id);
+            require(present(tag.group) && present(tag.name));
+            Set<String> path=new HashSet<>();
+            for(String p=tag.id;p!=null && !rooted.contains(p);p=tags.get(p).parentId)
+                require(tags.containsKey(p) && path.add(p));
+            rooted.addAll(path);
+        }
+        Map<String,Version> prior=new HashMap<>();
+        Map<String,Integer> numbers=new HashMap<>();
+        long last=0;
+        for(Version v:versions) {
+            unique(ids,v.id); order(used,v.seq);
+            require(v.seq>last && objects.containsKey(v.objectId) && objects.get(v.objectId).seq<v.seq);
+            last=v.seq;
+            require(present(v.title) && v.text!=null && v.reason!=null &&
+                (v.action==Action.DISMISS || present(v.text)) && v.aliases.stream().allMatch(Ark::present));
+            require(v.number==(v.action==Action.ADOPT ? numbers.merge(v.objectId,1,Integer::sum) : 0));
+            require(new HashSet<>(v.sourceRefs).size()==v.sourceRefs.size());
+            for(String ref:v.sourceRefs) sourceBefore(ref,v.seq);
+            if(v.targetId!=null) {
+                Version prev=prior.get(v.targetId);
+                require(prev!=null && v.objectId.equals(prev.objectId) && v.action!=Action.PROPOSE);
+                if(prev.action==Action.PROPOSE) require(closed.add(prev.id));
+                else require(prev.action==Action.ADOPT && v.action==Action.ADOPT);
+            } else require(v.action!=Action.DISMISS);
+            prior.put(v.id,v);
+        }
+        last=0;
+        for(ObjectTag e:events) {
+            unique(ids,e.id); order(used,e.seq);
+            require(e.seq>last && objects.containsKey(e.objectId) && objects.get(e.objectId).seq<e.seq
+                && tags.containsKey(e.tagId));
+            last=e.seq;
+            if(e.sourceRef!=null) sourceBefore(e.sourceRef,e.seq);
+        }
+    }
+    private static Instant instant(Object text) {
+        Instant result=Instant.parse((String)text);
+        result.atZone(ZoneOffset.MIN);
+        result.atZone(ZoneOffset.MAX);
+        return result;
     }
     private static <T> List<T> rows(Map<?,?> root,String key,Class<T> type) {
         List<T> result=new ArrayList<>();
         for (Object item:(List<?>)root.get(key)) {
             Map<?,?> m=(Map<?,?>)item;
+            String fields=switch(key) {
+                case "objects" -> "id kind createdAt seq";
+                case "sources" -> "id provider requestId messageId speaker rawText occurredAt recordedAt seq";
+                case "tags" -> "id group name parentId";
+                case "versions" -> "id objectId seq number action targetId title aliases text reason sourceRefs effectiveAt recordedAt";
+                case "events" -> "id objectId tagId on effectiveAt recordedAt seq sourceRef";
+                default -> throw new IllegalArgumentException();
+            };
+            require(m.keySet().equals(Set.of(fields.split(" "))));
             if (type==MemoryObject.class) result.add(type.cast(new MemoryObject(
                 (String)m.get("id"),
                 (String)m.get("kind"),
-                Instant.parse((String)m.get("createdAt")),
+                instant(m.get("createdAt")),
                 (Long)m.get("seq"))));
             if (type==Source.class) result.add(type.cast(new Source(
                 (String)m.get("id"),
@@ -201,7 +366,7 @@ public final class Ark {
                 (String)m.get("speaker"),
                 (String)m.get("rawText"),
                 m.get("occurredAt")==null ? null : ZonedDateTime.parse((String)m.get("occurredAt")),
-                Instant.parse((String)m.get("recordedAt")),
+                instant(m.get("recordedAt")),
                 (Long)m.get("seq"))));
             if (type==Tag.class) result.add(type.cast(new Tag(
                 (String)m.get("id"),
@@ -220,15 +385,15 @@ public final class Ark {
                 (String)m.get("text"),
                 (String)m.get("reason"),
                 ((List<?>)m.get("sourceRefs")).stream().map(String.class::cast).toList(),
-                Instant.parse((String)m.get("effectiveAt")),
-                Instant.parse((String)m.get("recordedAt")))));
+                instant(m.get("effectiveAt")),
+                instant(m.get("recordedAt")))));
             if (type==ObjectTag.class) result.add(type.cast(new ObjectTag(
                 (String)m.get("id"),
                 (String)m.get("objectId"),
                 (String)m.get("tagId"),
                 (Boolean)m.get("on"),
-                Instant.parse((String)m.get("effectiveAt")),
-                Instant.parse((String)m.get("recordedAt")),
+                instant(m.get("effectiveAt")),
+                instant(m.get("recordedAt")),
                 (Long)m.get("seq"),
                 (String)m.get("sourceRef"))));
         }

@@ -8,3 +8,4 @@ java -cp "$out" selfark.ArkTest
 java -cp "$out" selfark.MemoryToolsTest
 java -cp "$out" selfark.MobileTest
 python3 restart.py "$out"
+java -cp "$out" selfark.ArchiveTest

@@ -15,23 +15,27 @@ public final class MemoryTools {
                           Instant effectiveAt, Instant recordedAt) {}
     public record Label(String id, String group, String name) {}
     private final Ark ark;
+    private final long generation;
     private final Set<String> scope;
     private final BiPredicate<Tool,String> allowedNow;
 
     public MemoryTools(Ark ark, Set<String> scope, BiPredicate<Tool,String> allowedNow) {
         this.ark = Objects.requireNonNull(ark);
+        this.generation = ark.generation();
         this.scope = Set.copyOf(scope);
         this.allowedNow = Objects.requireNonNull(allowedNow);
     }
     private boolean permits(Tool op, String id) {
-        return scope.contains(id) && allowedNow.test(op,id);
+        return scope.contains(id) && allowedNow.test(op,id) && generation==ark.generation() && ark.contains(id);
     }
     private void authorize(Tool op, String id) {
         if (!permits(op,id)) throw new SecurityException("Denied");
     }
     private Ark.View view(Tool op, String id, At at) {
-        authorize(op,id);
-        return ark.read(id,at.t,at.k);
+        synchronized (ark) {
+            authorize(op,id);
+            return ark.read(id,at.t,at.k);
+        }
     }
     private static Summary summary(Ark.Version v) {
         return new Summary(v.objectId(),v.id(),v.title(),v.text(),v.effectiveAt(),v.recordedAt());
@@ -54,16 +58,20 @@ public final class MemoryTools {
             .sorted(Comparator.comparing(Label::id)).toList();
     }
     public List<String> search_memory(String keyword, At at) {
-        if (keyword.isBlank()) throw new IllegalArgumentException("Empty search");
-        return scope.stream().filter(id -> permits(Tool.search_memory,id)).filter(id -> {
-            Ark.Version v = ark.read(id,at.t,at.k).current();
-            return v != null && (v.title().contains(keyword) || v.text().contains(keyword));
-        }).sorted().toList();
+        synchronized (ark) {
+            if (keyword.isBlank()) throw new IllegalArgumentException("Empty search");
+            return scope.stream().filter(id -> permits(Tool.search_memory,id)).filter(id -> {
+                Ark.Version v = ark.read(id,at.t,at.k).current();
+                return v != null && (v.title().contains(keyword) || v.text().contains(keyword));
+            }).sorted().toList();
+        }
     }
     private String propose(Tool op, String id, String title, String text) {
-        authorize(op,id);
-        if (title.isBlank() || text.isBlank()) throw new IllegalArgumentException("Empty draft");
-        return ark.version(id,Ark.Action.PROPOSE,null,title,List.of(),text,"",List.of(),null);
+        synchronized (ark) {
+            authorize(op,id);
+            if (title.isBlank() || text.isBlank()) throw new IllegalArgumentException("Empty draft");
+            return ark.version(id,Ark.Action.PROPOSE,null,title,List.of(),text,"",List.of(),null);
+        }
     }
     public String save_memory(String id, String title, String text) {
         return propose(Tool.save_memory,id,title,text);

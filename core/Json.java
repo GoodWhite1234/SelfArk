@@ -6,6 +6,9 @@ import java.util.stream.Collectors;
 
 /** Restricted exchange grammar: strings, integer counters, arrays, objects and null. */
 final class Json {
+    private record Numeric(String token) {}
+    private static final java.util.regex.Pattern NUMBER=java.util.regex.Pattern.compile(
+        "-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?");
     private final String input;
     private int pos;
     private Json(String input) { this.input = input; }
@@ -30,7 +33,14 @@ final class Json {
         StringBuilder s = new StringBuilder();
         while (true) {
             char c = input.charAt(pos++);
-            if (c=='"') return s.toString();
+            if (c=='"') {
+                for(int i=0;i<s.length();i++) if(Character.isSurrogate(s.charAt(i))) {
+                    if(i+1==s.length() || !Character.isSurrogatePair(s.charAt(i),s.charAt(i+1)))
+                        throw new IllegalArgumentException();
+                    i++;
+                }
+                return s.toString();
+            }
             if (c<32) throw new IllegalArgumentException();
             if (c=='\\') {
                 char e = input.charAt(pos++);
@@ -75,12 +85,16 @@ final class Json {
         if (input.startsWith("true",pos)) { pos+=4; return true; }
         if (input.startsWith("false",pos)) { pos+=5; return false; }
         if (input.charAt(pos)=='"') return string();
-        int start=pos;
-        while (pos<input.length() && "0123456789".indexOf(input.charAt(pos))>=0) pos++;
-        if (pos-start>1 && input.charAt(start)=='0') throw new IllegalArgumentException();
-        return Long.valueOf(input.substring(start,pos));
+        var number=NUMBER.matcher(input).region(pos,input.length());
+        if (!number.lookingAt()) throw new IllegalArgumentException();
+        String token=number.group();
+        pos=number.end();
+        if(token.equals("-0")) return new Numeric(token);
+        try { return Long.valueOf(token); }
+        catch(NumberFormatException ex) { return new Numeric(token); }
     }
     static String encode(Object x) {
+        if(x instanceof Numeric n) return n.token;
         if (x==null || x instanceof Number || x instanceof Boolean) return String.valueOf(x);
         if (x instanceof Collection<?> l)
             return l.stream().map(Json::encode).collect(Collectors.joining(",","[","]"));
