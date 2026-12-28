@@ -1,3 +1,3 @@
-# 虚构演示样例
+# Fictional examples
 
-用于观星课的结构化与纯文本导入测试，不含任何真实个人数据。
+The stargazing lesson is provided as a structured JSON conversation and a plain text message for import testing. Neither contains personal information.
