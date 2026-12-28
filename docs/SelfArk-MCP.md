@@ -1,23 +1,25 @@
-# SelfArk 与 MCP
+# SelfArk and MCP
 
-项目决定将 Model Context Protocol 作为未来跨 AI 平台接入的优先标准。首版保持本地。MemoryTools 是普通 Java 调用边界，无网络、平台 SDK、服务器或新增费用。未来单独开发 SelfArk MCP Server，通过用户授权连接 ChatGPT 和其他兼容 AI。当前没有协议握手、工具注册、远程身份验证或外部连接。
+Model Context Protocol is the preferred standard for future cross-platform integration. The first release stays local. MemoryTools is a plain Java boundary with no network, vendor SDK, server or added service cost. A separate SelfArk MCP Server could eventually connect to ChatGPT and other compatible assistants with user authorization. There is no handshake, tool registration, remote authentication or external connection today.
 
-## 七个预留工具名
+## Seven reserved tool names
 
-| 方法和输入 | 本地结果 |
+| Call | Local result |
 |---|---|
-| save_memory(id, title, text) | 向已授权的现有对象追加候选，返回候选版本 ID |
-| update_memory(id, title, replacement) | 追加完整修改建议，返回候选版本 ID，保留原话及所有旧版本 |
-| search_memory(keyword, at) | 当前可见的采纳标题或正文包含关键词的对象 ID 列表，跳过未授权对象 |
-| read_memory(id, at) | 所选时点的采纳摘要，无采纳返回空 |
-| get_history(id, at) | 可见采纳摘要按生效时间、写入时间和顺序升序排列 |
-| recall_at_time(id, at) | 以独立回溯权限读取指定时点的采纳摘要 |
-| list_tags(id, at) | 对象在该时点激活的标签 ID、组与名称 |
+| save_memory(id, title, text) | Append a suggestion to an authorized existing object and return its version ID. |
+| update_memory(id, title, replacement) | Append a complete proposed revision and return its ID. Retain original messages and every earlier version. |
+| search_memory(keyword, at) | Return authorized object IDs whose visible adopted title or text matches the term. |
+| read_memory(id, at) | Return the adopted summary at the selected time, or an empty result. |
+| get_history(id, at) | Return visible adopted summaries in ascending effective time, recording time and write order. |
+| recall_at_time(id, at) | Read the adopted summary with a separate recall permission. |
+| list_tags(id, at) | Return active tag IDs, groups and names for that object at the selected time. |
 
-摘要含对象 ID、版本 ID、标题、完整采纳正文、生效和写入时刻。接口不返回来源、候选或整段会话。检索不匹配别名、标签或原话。两个写入口只使用仓库当前时刻，不能新建对象、指定写入时间、直接采纳或删除。采纳必须另由用户在可信本地入口确认，确认界面尚未实现。
+Summaries contain the object and version IDs, title, complete adopted text and both timestamps. These calls omit sources, suggestions and conversations. Tool search excludes aliases, tags and original messages. Both write operations use the repository clock. Neither can create an object, choose recording time, adopt or delete. Adoption requires a separate trusted local confirmation. That screen was added after M1.
 
-## 授权与时间
+## Authorization and time
 
-可信宿主构造 MemoryTools，冻结用户选定的对象 ID 范围，逐次按工具名和对象 ID 调用当前权限判断。宿主必须检查用户、会话有效期、撤销、删除及现行限制。默认拒绝，判断失败中止。直接越权抛 SecurityException，搜索只返回获准对象。禁止从请求接受权限回调、范围扩大、采纳指令或原始 Ark 访问权。
+The trusted host constructs MemoryTools and freezes the user-selected set of object IDs. Each call consults current policy for the requested operation and object. The host must check the user, session expiry, revocation, deletion and current restrictions. Deny by default and abort on policy failure. Direct violations throw SecurityException. Search omits unauthorized objects. Never accept policy callbacks, expanded scope, adoption instructions or raw Ark access from a request.
 
-所有读工具都接受 At(T,K)，Instant 精确到纳秒，生效不晚于 T 且写入不晚于 K，分别截到当前时刻。当时视角 K=T，今天回看 K=现在。当前限制始终优先。每个读权限均涵盖其输出在指定对象上的任意历史时点，read_memory 与 recall_at_time 能返回相同内容。禁止把 read_memory 用作仅限今天的授权。若用户只准某个时段、版本或片段，当前对象级授权不足，应拒绝调用。未来服务器须先实现更细粒度授权、跨调用并发撤销保护及输出前复核，再开放此类访问。
+All reads take At(T,K) with nanosecond Instant precision. Effective time must be at or before T and recording time at or before K. Both are capped at now. For the contemporary view use K=T. To look back from today use K=now. Current restrictions take precedence. Each read grant covers its output at any time for the authorized object. read_memory and recall_at_time can return the same content. Do not grant read_memory for today-only access. Refuse any request requiring finer time, version or excerpt limits than the current object-level model supports.
+
+Deleting or restoring data invalidates prior grants on the same Ark instance. A host replacing an instance must revoke old sessions. Before exposing remote tools, implement finer grants, concurrent revocation handling across calls and a final authorization check before delivery.

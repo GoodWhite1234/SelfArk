@@ -1,17 +1,17 @@
-# 补充设计（二） · 用户数据控制与可迁移性
+# Design addendum II · Data ownership and portability
 
-## 发起人要求
+## Founder requirements
 
-用户拥有记忆数据的完全控制权。默认存于自己的手机，无须账号、联网或指定 AI。禁止未经授权的上传与云备份。保持存储独立，以后可由用户接入电脑、NAS 或私人服务器。MCP 继续作为跨平台优先标准，未来面向 ChatGPT、Claude、Gemini、Grok 和其他兼容平台，须用户授权。即使项目停止维护，也应能读取、导出和迁移自己的数据。
+Users have full control of their memories. Store data on their phones by default. Require no account, network connection or specific AI service. Prohibit unauthorized uploads and cloud backups. Keep storage independent so future adapters can support a personal computer, NAS or private server. Prefer MCP for future integration with ChatGPT, Claude, Gemini, Grok and other compatible systems, always with permission. Users must be able to read, export and migrate their data even if development ends.
 
-## M2 实现范围
+## M2 implementation and later milestones
 
-- Ark 只在内存中处理对象和双时间视图。Android 的 Vault 独立处理本机持久化，每次在 SQLite 事务内重开快照、执行变动并替换加密分块。无业务明文索引。表只含 part 与 payload，顺序拼接得到 12 字节随机 IV 和 AES-256-GCM 密文及 128 位验证标签，附加认证数据为 UTF-8 的 SelfArk SQLite 1。密钥由 Android Keystore 在本机生成，未要求专用硬件。已有密文缺密钥或认证失败时停止读写。文件长度、更新时间等元数据仍可能可见。
-- 应用不请求权限，无 INTERNET、网络 SDK、账号、自动上传、自动备份或后台读取剪贴板。清单禁用备份，并排除云端与设备转移。窗口设置 FLAG_SECURE，编辑框关闭状态保存，提示输入法禁个性化学习。应用代码不把原话写到日志或磁盘缓存。明文仅在处理和显示时进入内存，另有用户明确选择的导出与分享。系统、第三方输入法、系统分享目标、云文档提供者和被控制的设备不在应用保护范围内。
-- 分享需选定版本、勾选原句、预览和确认。候选不进入分享。Storage Access Framework 让用户自行选择明文文件的保存位置。导出前提示风险。外部独立文件可在卸载后保留，具体取决于用户选择的存储提供者。请仅使用虚构资料。
-- JSON 为 UTF-8 的 selfark.archive/1，含 objects、sources、versions、tags、events、seq 与 extensions。字段见 core/Json.java，时间为 ISO 文本，来源保留时区，关联以稳定 ID 表达。Markdown 是所选预览的明文，可用通用文本编辑器读取。当前只允许内部认证快照重开，外部 JSON 恢复、迁移校验和彻底删除仍待 M3。手机遗失或卸载导致设备密钥不可用时，无法靠拷贝数据库恢复。
-- 预留 .selfark 独立加密备份格式。未来使用用户独立保管的可移植口令或恢复机制，带版本、随机盐、密钥派生参数、认证加密和完整性验证。新设备恢复不得要求原手机密钥或平台账号。实际格式与跨设备恢复尚未实现。M2 未部署 MCP Server，未改动七个本地接口。
+- Ark works in memory. Android Vault handles persistence independently. Each mutation reopens a snapshot, applies changes and replaces encrypted chunks in one SQLite transaction. No plaintext content index. The table contains only part and payload. In order, the chunks contain a 12-byte random IV followed by AES-256-GCM ciphertext and a 128-bit authentication tag. The associated data is the UTF-8 string `SelfArk SQLite 1`. Android Keystore generates the local key. Dedicated hardware is not required. If ciphertext exists but the key is missing or authentication fails, reading and writing stop. File size and modification times may remain visible.
+- No permission requests, INTERNET permission, network SDK, accounts, automatic uploads, automatic backups or background clipboard reading. Manifest exclusions cover cloud backup and device transfer. FLAG_SECURE protects the window. Input fields disable state saving and ask keyboards to avoid personalized learning. App code keeps originals out of logs and disk caches. Plaintext is used in memory for display and processing and for explicit exports or shares. The OS, third-party keyboards, recipients, document providers and compromised devices are outside this protection.
+- Choose a version, check individual messages, preview and confirm. Suggestions stay out of sharing. Android’s Storage Access Framework lets the user choose a destination following a plaintext warning. Independent external files may survive uninstall, depending on the provider. Use only fictional data for testing.
+- JSON is UTF-8 selfark.archive/1 with objects, sources, versions, tags, events, seq and extensions. Field names are in core/Json.java. Times use ISO text, sources retain zones and references use stable IDs. Markdown contains the selected preview and opens in a normal text editor. M2 only reopened authenticated internal snapshots. M3 added external JSON restore, migration validation and deletion. Copying a database cannot recover it after losing the device key.
+- The .selfark extension is reserved for a future independent encrypted backup. It should use user-controlled portable credentials or recovery material, a version, random salt, key derivation parameters, authenticated encryption and integrity checks. Recovery on a new device must not require the old device key or a platform account. No .selfark implementation or MCP server is included. The seven local tool contracts remain unchanged.
 
-## 使用边界
+## Limits
 
-当前整库快照适合小型试用，序列化与读写在主线程执行，规模增大可能卡顿。设备解锁后的应用访问没有二次身份认证。尚无独立安全审计或设备验证。安装下一测试包前先导出，测试签名每次重新生成，卸载将清除本机仓库。不要把此试用版用作唯一存档。
+Whole-library snapshots suit small tests. Serialization and I/O on the main thread may stall larger libraries. There is no second authentication step inside the app after device unlock. Independent security review and device validation are pending. Export before moving between test builds. Temporary signing keys change on rebuild. Uninstalling clears the local library. Do not use this preview as your only copy.

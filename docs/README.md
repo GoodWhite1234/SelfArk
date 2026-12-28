@@ -1,3 +1,5 @@
-# SelfArk 原始设计文档
+# SelfArk design documents
 
-本目录保留项目发起人确认的首版架构任务书及四页概览原件。开发与测试以任务书为准；不保存任何真实私人记忆或账号数据。
+This directory contains English translations of the founder-approved [first-release brief](SelfArk-v1-Dot.md) and [four-page overview](SelfArk-v1-Overview.pdf). The brief governs development and acceptance. The originals remain in Git history. Keep personal memories and account information out of this directory.
+
+See the [English test report](SelfArk-English-test.md) for the latest checks. Earlier reports describe the conditions at each milestone.

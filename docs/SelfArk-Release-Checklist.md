@@ -1,28 +1,28 @@
-# SelfArk 0.3-test · 发布准备
+# SelfArk release readiness
 
-## 本轮变更
+## Changes
 
-增加旧版 JSON 兼容恢复、新备份校验、未知扩展保留、删除与共享来源处理。独立 M3 应用 ID 保护已有 M2 测试数据。无账号、联网权限、新增运行依赖或 MCP Server。仅限虚构数据试用。历史报告描述当时版本，M3 以本轮迁移说明与测试报告为准。
+0.3-test added legacy JSON restore, checksums for new backups, preservation of unknown extensions, deletion and shared-source handling. M3 uses a separate application ID to protect M2 test data. The English edition adds a third independent ID. No accounts, network permissions, new runtime dependencies or MCP server. Test only with fictional data. Historical reports describe each milestone. See the migration guide and English report for current behavior.
 
-## 依赖与许可记录
+## Dependencies and licensing
 
-| 名称与实测版本 | 用途 | 许可与分发边界 |
+| Component and tested version | Use | License and distribution |
 |---|---|---|
-| Debian OpenJDK 21.0.13.1 | Java 17 源与目标、JVM 测试、keytool | GPL-2.0 与 Classpath Exception，未分发 JDK |
-| Android Platform API 35，Build Tools 35.0.0，D8 8.6.2-dev | 系统 SDK、资源、DEX、签名、APK 检查 | Android SDK 条款及各组件 NOTICE。工具不随包分发，发布前核对生成代码与公告 |
-| Android 框架内置 SQLite、Keystore、JCA | 设备数据库和密钥 | 由系统提供，具体版本依设备，未捆绑独立库 |
-| CPython 3.12.16 与 SQLite 3.55.0 | 主机跨进程测试 | PSF-2.0，SQLite 公有领域 |
-| Git 2.56.1、Info-ZIP 3.0 | 历史审计与打包 | GPL-2.0 与 Info-ZIP 许可，工具不随包分发 |
+| Debian OpenJDK 21.0.13.1 | Java 17 source and target, JVM tests, keytool | GPL-2.0 with Classpath Exception. JDK excluded. |
+| Android Platform API 35, Build Tools 35.0.0, D8 8.6.2-dev | SDK, resources, DEX, signing and verification | Android SDK terms and component notices. Tools excluded. Review generated code and notices before release. |
+| Android SQLite, Keystore and JCA | Device storage and keys | Supplied by the OS. Versions vary. No separate library bundled. |
+| CPython 3.12.16 and SQLite 3.55.0 | Host restart tests | PSF-2.0 and public domain, respectively. |
+| Git 2.56.1 and Info-ZIP 3.0 | History audit and packaging | GPL-2.0 and Info-ZIP license. Tools excluded. |
 
-建议发起人优先评估 Apache-2.0，便于跨平台集成并明确专利授权条款，若重视简短宽松也可评估 MIT。若希望衍生分发继续开放源代码，可另评估 GPL-3.0。2026-12-28 发起人已批准采用 Apache-2.0 并公开早期测试版（非稳定版），保留真机待验项。
+The original evaluation favored Apache-2.0 for cross-platform integration and explicit patent terms, with MIT and GPL-3.0 considered for simplicity and reciprocal source availability respectively. On 2026-12-28 the founder approved Apache-2.0 and an early public preview. Physical-device acceptance remains outstanding.
 
-## 放行清单
+## Checklist
 
-- [x] 独立本地历史、合成样例、JVM 回归、跨版本迁移与 APK 静态检查。
-- [x] 应用独立包名，禁止自动备份及明文传输，未请求 INTERNET。构建临时密钥退出时清理，未纳入 Git 或源码包。
-- [ ] Android 15 以上设备安装启动、重启、截图限制、云备份排除与设备迁移策略实测，验证 Keystore 异常时不丢库。
-- [ ] 两种输入、候选处理、手动更正、系统分享接收与取消、SAF 导入导出、损坏与过大文件、空间不足、强制终止、删除后重开、M2 与 M3 共存。仅用虚构材料，保留设备证据。
-- [ ] 评估大仓库主线程耗时、内存峰值、旧 Activity 回调替换和设备适配。完善多对象关联、词表编辑、句级范围选择。
-- [x] 核对当前仓库文件、最新 README、版本说明、第三方声明与已知提交历史；未发现真实聊天、数据库、备份、凭据、私钥、个人配置或本地历史包。
-- [x] 发起人确认 Apache-2.0 和公开早期试用授权。
-- [ ] 正式包名、长期签名与升级策略；测试签名不可用于生产。真机验收未完成，当前仅允许虚构数据试用。
+- [x] Local history, synthetic samples, JVM regressions, cross-version migration and APK static checks.
+- [x] Separate package IDs, automatic backup and cleartext traffic disabled, no INTERNET permission. Temporary signing material is removed at exit and excluded from Git and source archives.
+- [ ] Test installation, startup, restart, screenshot protection, cloud exclusions and device transfer on Android 15+. Verify Keystore failures preserve the library.
+- [ ] Verify both inputs, suggestions, corrections, sending and cancellation, SAF import and export, damaged and oversized files, full storage, forced termination, reopen after deletion and coexistence of M2, M3 and English builds. Preserve evidence using fictional data only.
+- [ ] Measure main-thread time and peak memory on larger libraries. Replace legacy Activity callbacks and test device compatibility. Improve multi-object linking, vocabulary editing and sentence selection.
+- [x] Public preview preflight checked repository files, README, release notes, third-party notices and known history. No personal chats, databases, backups, credentials, private keys, personal configuration or local history bundles were found in the release tree.
+- [x] Founder approval for Apache-2.0 and the public preview.
+- [ ] Final package ID, long-term signing and upgrade strategy. Never use test signatures in production. Device acceptance is incomplete. Use only fictional data.

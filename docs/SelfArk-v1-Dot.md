@@ -1,137 +1,139 @@
-# SelfArk · 自我方舟
+# SelfArk
 
-**首版架构与开发任务书｜交付给 Dot｜2026-12-27**  
-英文名用 SelfArk，Ark 意为方舟。内部代号 `i`。建议仓库名 `SelfArk`。本文是首版的开发与验收依据。
+**First-release architecture and development brief for Dot · 2026-12-27**
 
-> **给 Dot 的启动指令**  
-> 请在独立工作区按本文从零开发 SelfArk。你负责持续跟进、拆解任务、在可用时把编码任务交给 Codex、运行测试、核对产物并修正问题。我负责产品取舍、试用和反馈。先做第 8 节的 M1，跑通后继续 M2、M3，交付可试用的 Android 版本。已有同名工程时先确认身份，勿覆盖无关项目。不要只返回设计说明。本文可单独使用，无需访问我的其他聊天、私人文件或账号。
+Use the English name SelfArk. “Ark” refers to a vessel that carries and preserves what matters. Internal codename `i`. Suggested repository name `SelfArk`. This brief defines development and acceptance for the first release.
 
-## 1. 要做成什么
+> **Instructions for Dot at kickoff**
+>
+> Build SelfArk from scratch in an independent workspace using this document. Keep the project moving, break the work down, assign coding tasks to Codex when available, run tests, check deliverables and fix problems. I will make product decisions, try the software and provide feedback. Begin with M1 in section 8. Once it works, proceed through M2 and M3 and deliver an Android build I can try. If a project already has the same name, verify its identity before touching it. Never overwrite unrelated work. Deliver working software alongside the design. This brief stands alone. You do not need my other conversations, private files or accounts.
 
-我在不同 AI 里聊过同一个问题，希望把这些对话留在自己的手机里。以后查这个问题，先看到自己目前认可的结论，再一层层展开当时的想法、改动和原话。把时间拨回去，还能看到在那一天，我已经知道什么、当时怎样想。
+## 1. What we want to build
 
-**第一版要演示一次完整的回溯。** 把两次对话归到同一个知识点。第二次我改了主意。一个月后我补记了一件旧事。切换到过去的某一天，分别回答“当时仓库里有什么”和“现在回看那天发生了什么”。将选中的结果交给另一个 AI，除此之外不带出任何内容。
+I have discussed the same question with different AI assistants. I want to keep those conversations on my phone. When I return to the question, I want to see the conclusion I currently accept first. Then I want to explore my earlier thinking, revisions and original words, one layer at a time. If I turn back the clock, I want to see what I already knew and how I thought about it that day.
 
-### 首版独立开发约定
+**The first release must demonstrate a complete look back.** Link two conversations to the same knowledge item. In the second, I change my mind. A month later, I record something that happened earlier. Choose a day in the past and answer two questions separately. “What was in my library at the time?” and “Looking back today, what happened that day?” Hand the selected result to another AI without including anything else.
 
-1. 只沿用项目发起人提出的需求与本文的设计。给编码任务开一个干净的上下文，仅附本文、SelfArk 自己的工程及合成样例。首版发布之前不搜索、浏览或比较同类产品，不取用其源代码、页面、提示词、数据结构、图标或文案。
-2. 可用通用语言、平台文档、SDK 和基础库。自行编写业务代码、界面与测试。记录依赖、版本、用途、许可和设计取舍。仓库保留简短的 `DESIGN.md` 与提交历史，区分原始需求和工程实现选择。
-3. 先把自己的首版做完并上线。第二版是否调研其他实现，由发起人届时决定。首版不把竞品调研列入待办。
-4. 公开目标是源码、可迁移格式和虚构样例。真实记忆始终归用户控制。本文授权开发和准备发布包，未授权公开推送、开通服务或付费。已有明确发布授权时按指定仓库和许可执行。
+### Independent development agreement for the first release
 
-## 2. 首版边界
+1. Use only the founder’s requirements and the design in this brief. Give the coding task a clean context with this document, SelfArk’s own project files and synthetic examples. Before the first release, do not search for, browse or compare similar products. Do not use their source code, screens, prompts, data structures, icons or copy.
+2. General-purpose languages, platform documentation, SDKs and basic libraries are allowed. Write the application logic, interface and tests independently. Record dependencies, versions, purposes, licenses and design trade-offs. Maintain a concise DESIGN.md and commit history distinguishing original requirements from engineering decisions.
+3. Finish and release our first version first. The founder will decide at that point whether to research other implementations for the second release. Keep competitive research off the first-release backlog.
+4. Source, portable formats and fictional examples are intended for publication. Users always control their actual memories. This original brief authorizes development and release preparation only. Public pushes, starting services and spending money require separate authorization. Once explicit publication approval exists, use the specified repository and license.
 
-| 已确定的产品设计 | 首版的具体结果 |
+## 2. First-release boundaries
+
+| Product decision | Required outcome |
 |---|---|
-| 一个对象，多种入口 | 同一知识点只有一个稳定 ID。按标题、别名、多个标签找回，标签变化无需搬动原文 |
-| 原话与理解分开 | 保存原文，能从结论定位到原句。保留候选、已采纳结论和修改原因 |
-| 带时间的标签与版本 | 默认看当前，向后追溯，向前看成长，按年月日回看。可补录过去，旧记录保持可查 |
-| 多个 AI 共用一个仓库 | 一个本地写入入口，一种对话交换格式，一条受用户控制的读取路径 |
-| 先做知识，其他领域可扩展 | 首版跑通知识分类，技能、回忆、情感和人际关系等先作为可配置的类型或标签 |
-| 数据可带走 | 离线可用，可导出可读文本及完整备份，可在空仓库无损恢复 |
+| One object, many routes | Each knowledge item has one stable ID. Find it by title, aliases or several tags. Changing a tag never moves the original text. |
+| Separate original words and interpretation | Keep original text. Follow a conclusion back to its source sentence. Preserve suggestions, adopted conclusions and reasons for revisions. |
+| Time-aware tags and versions | Default to the present. Trace changes backward, follow development forward or revisit a year, month or day. Record older events later without losing earlier records. |
+| Several AI assistants, one library | One local write entry point, one conversation exchange format and one user-controlled reading path. |
+| Start with knowledge and allow other domains | Make knowledge classification work first. Represent skills, memories, feelings and relationships as configurable types or tags. |
+| Portable data | Work offline, export readable text and complete backups, and restore without loss into an empty library. |
 
-**暂缓信息归属判断。** 不判断思想属于原创、外来或二次加工。只记录实际提供的来源和说话人，未知就留空。暂不开发人格模仿、情绪推断、重要性评分、关系图谱、向量服务、云同步或动态插件市场。数字分身是长期愿景。
+**Defer judgments about authorship.** Do not decide whether an idea is original, borrowed or adapted. Record only the source and speaker actually supplied. Leave unknown values empty. Defer personality imitation, emotion inference, importance scoring, relationship graphs, vector services, cloud sync and a dynamic plug-in marketplace. A digital counterpart is a long-term aspiration.
 
-**建议的技术路线是先做 Android。** 使用中文界面、Java、XML 和 SQLite 本地私有库。核心逻辑使用普通 Java，可独立在 JVM 上跑测试。首版采用模块化单应用，按需增加适配器。工程选型在不改变数据含义和验收结果的前提下可以调整，记录理由即可。
+**Start with Android.** The original first-release plan specified a Chinese interface, Java, XML and a private local SQLite database. The English edition translates the interface. Keep the core in plain Java so tests run independently on the JVM. Use a modular single application and add adapters as needed. Engineering choices may change if data meaning and acceptance outcomes remain intact. Document the reasoning.
 
-## 3. 从一段对话到一条可追溯的记忆
+## 3. From a conversation to a traceable memory
 
 ```mermaid
 flowchart TD
-    A[粘贴文本或系统分享] --> C[统一导入与去重]
-    B[对话交换文件] --> C
-    C --> D[保存来源并建议分类]
-    D --> E[核对对象与候选结论]
-    E --> F[本地记忆仓库]
-    F --> G[按时间与权限读取]
-    G --> H[搜索和时间轴]
-    G --> I[预览后分享给其他 AI]
+    A[Paste text or use system sharing] --> C[Unified import and duplicate checks]
+    B[Conversation exchange file] --> C
+    C --> D[Save the source and suggest categories]
+    D --> E[Review objects and suggested conclusions]
+    E --> F[Local memory library]
+    F --> G[Read under time and permission limits]
+    G --> H[Search and timeline]
+    G --> I[Preview and share with another AI]
 ```
 
-| 模块 | 可以做什么 | 边界 |
+| Module | Responsibilities | Boundary |
 |---|---|---|
-| 导入适配器 | 接收用户粘贴、Android 分享的正文、UTF-8 文本或约定 JSON | 收到链接时标为链接，提示补入正文。禁止冒充已取得全文 |
-| 分类器 | 识别主题、匹配已有对象、提出标题、摘要及标签建议 | 无权决定用户相信什么，不能直接覆盖已确认内容 |
-| 记忆核心 | 建立对象、追加版本、切换标签、检查重复、执行时间查询 | 统一处理写入与读取规则，不依赖某一家 AI |
-| 本地仓库 | 事务写入、索引、迁移、完整导入导出 | 搜索索引可重建。外部程序不直接操作数据库文件 |
-| 读取与分享 | 当前视图、追溯、成长、历史回看、选段预览 | 所有出口使用同一时间条件和访问范围 |
+| Import adapter | Accept pasted text, text shared through Android, UTF-8 text or agreed JSON. | Identify links and ask for the body. Never imply that the full text was retrieved. |
+| Classifier | Identify themes, match existing objects and suggest titles, summaries and tags. | It cannot decide what users believe or overwrite confirmed content. |
+| Memory core | Create objects, append versions, toggle tags, detect duplicates and run time queries. | Centralize read and write rules independently of any AI provider. |
+| Local repository | Transactional writes, indexes, migrations, full import and export. | Search indexes can be rebuilt. External programs must not manipulate the database file directly. |
+| Reading and sharing | Current view, backward tracing, forward development, historical views and selected previews. | Apply the same time conditions and access scope at every exit. |
 
-### 用户实际看到的四个入口
+### Four entry points users see
 
-- **收录对话**时，接收一段对话，自动保存来源并生成分类建议。已明确匹配的主题可直接归档，用户能修改或撤销。一次收录可以关联多个对象，原文只保存一份。
-- **查找记忆**时，按标题、别名、关键词或标签交集检索。点开对象先看所选时点已采纳的结论、当时标签和上次改动，候选单列。能直接翻到对应原句。
-- 在**时间轴**上，可在当前、倒序追溯、正序成长之间切换。选年、月、日或具体时刻，清楚显示当前所处时间与回看方式。可用代号 `i` 的圆点在竖轴上标记所选时刻。历史页面只读，可一键回到今天。
-- 在**我的仓库**中，管理分类、查看数据范围、导出、恢复、删除。分享本次选中内容与备份整个仓库是两个独立动作。
+- **Capture a conversation.** Accept a conversation, save the source automatically and suggest classifications. Clearly matched topics may be filed directly, with user correction or undo. One import can link to several objects while storing the original text once.
+- **Find memories.** Search titles, aliases, keywords or tag intersections. Opening an object first shows the adopted conclusion, active tags and last change at the selected instant. Suggestions appear separately. Jump directly to the original sentence.
+- **Timeline.** Switch among the current view, newest-first tracing and oldest-first development. Select a year, month, day or exact time. Clearly display the selected time and perspective. A dot inspired by codename `i` can mark the instant on a vertical axis. Historical pages are read-only with one action to return to today.
+- **My library.** Manage categories, inspect data scope, export, restore and delete. Sharing the current selection and backing up the whole library are separate actions.
 
-## 4. 五类核心记录
+## 4. Five core records
 
-以下是逻辑模型，物理表可以按需要拆分。ID 由本地生成并写入备份，改名、迁移和导入不改变它。所有有时间的记录都保留写入顺序，时间相同时仍能稳定排序。
+This is the logical model. Physical tables may be split as needed. Generate IDs locally and include them in backups. Renaming, migration and import retain IDs. Keep write order for all time-bearing records to ensure stable sorting at equal timestamps.
 
-| 记录 | 最少保存什么 | 设计理由 |
+| Record | Minimum fields | Rationale |
 |---|---|---|
-| 对象 `MemoryObject` | `object_id, kind, created_at` | 一个知识点、一个人或一段经历各有自己的身份。名称相同也可以是两个对象 |
-| 来源 `Source` | `source_id, provider, request_id, message_id, raw_text, speaker, occurred_at, recorded_at` | 保留原始表达。多轮对话按消息或片段定位，可带会话号和原文起止位置 |
-| 版本 `Version` | `version_id, object_id, seq, action, target_id, title, aliases, text, reason, source_refs, effective_at, recorded_at` | 记录当时的标题、别名、观点、理由和来源。每次采纳保存完整的观点快照，历史读取无需依赖最新版 |
-| 标签 `Tag` | `tag_id, tag_group, name, parent_id` | 标签是可配置的索引词。支持多层主题、别名和自定义标签，层级禁止成环 |
-| 标签变动 `ObjectTag` | `event_id, object_id, tag_id, op, effective_at, recorded_at, seq, source_ref` | 时间属于对象与标签之间的关联。启用、停用、再次启用都各写一条事件 |
+| MemoryObject | object_id, kind, created_at | A knowledge item, person or experience has its own identity. Two objects can share a name. |
+| Source | source_id, provider, request_id, message_id, raw_text, speaker, occurred_at, recorded_at | Preserve original expression. Locate multi-turn material by message or excerpt, optionally with conversation ID and source offsets. |
+| Version | version_id, object_id, seq, action, target_id, title, aliases, text, reason, source_refs, effective_at, recorded_at | Keep the title, aliases, view, rationale and sources of the time. Each adoption saves a full snapshot so historical reads need no later version. |
+| Tag | tag_id, tag_group, name, parent_id | Configurable index terms support nested topics, aliases and custom tags. Prohibit hierarchy cycles. |
+| ObjectTag | event_id, object_id, tag_id, op, effective_at, recorded_at, seq, source_ref | Time belongs to the object–tag relationship. Activation, deactivation and reactivation each append an event. |
 
-### 版本与身份
+### Versions and identity
 
-- 先按仓库内部或经用户选定的稳定 ID 匹配，再按已确认的别名查候选。遇到同名、歧义或近似表达，展示“关联已有 / 新建 / 稍后处理”。禁止仅凭名称自动合并。
-- `propose` 提出一条候选，`adopt` 建立用户采纳的快照，`dismiss` 关闭指定候选。采纳或关闭某个候选时，用 `target_id` 指向它。指定时点仍未被可见的采纳或关闭记录引用的候选，才列入待处理。确认、改写和撤销均追加记录。用户直接撰写并明确保存为结论时可以直接采纳。
-- 只给已采纳快照分配稳定的 V1、V2、V3 写入序号。新候选不会自动替换已采纳结论。需回到旧观点时，新建一版引用旧版。没有采纳记录时显示“尚无已确认结论”。
-- 补录旧事按事实日期放回时间轴，保留它较晚的写入序号。两者不一致时同时标明日期和“补录”。时间未知时显示未知，默认从写入时起可见，禁止擅自猜日期。
-- 标签名称变化会影响历史显示。首版允许保留原标签并建立新标签，按事件迁移关联。需要改名的标题和别名随对象快照走。不要拿今天的名称覆盖过去。
+- Match a stable internal or user-selected ID first. Then use confirmed aliases to find candidates. For identical names, ambiguity or similar expressions, offer “Link existing,” “Create new” or “Decide later.” Never merge on a name alone.
+- `propose` creates a suggestion. `adopt` creates a user-approved snapshot. `dismiss` closes a particular suggestion. When adopting or dismissing a suggestion, point target_id to it. At a selected instant, list only suggestions with no visible adoption or dismissal referring to them. Append records for confirmation, rewriting and undo. Users may adopt directly when they write and explicitly save a conclusion.
+- Only adopted snapshots receive stable write numbers V1, V2, V3 and so on. New suggestions never replace an adopted conclusion automatically. To return to an old view, create a new version referencing the earlier version. With no adoption, show “No confirmed conclusion yet.”
+- Place late entries on the timeline by event date while keeping their later write sequence. Show both dates and a late-entry marker when they differ. Show unknown time as unknown. Default visibility begins at recording time. Never guess a date.
+- Tag renames can affect historical display. In the first release, keep the old tag, create a new one and migrate links through events. Titles and aliases travel with object snapshots. Do not overwrite past names with today’s names.
 
-### 两种时间，两个问题
+### Two clocks, two questions
 
-`T` 为想看的历史时刻，`K` 为允许使用的最晚写入时刻。生效时间描述事情何时成立，写入时间由仓库记录。导入普通对话时不允许外部 AI 回填仓库写入时间。只接收用户确认的生效时间，默认用实际操作时刻。恢复已验证的完整备份时保留原有写入时间。
+T is the historical instant of interest. K is the latest permitted recording time. Effective time describes when something became true. Recording time belongs to the repository. External AI input cannot backdate recording time during normal conversation import. Only accept user-confirmed effective times, defaulting to the actual operation time. Preserve original recording times when restoring a verified full backup.
 
-| 选择 | 查询条件 | 可以回答的问题 |
+| Perspective | Condition | Question |
 |---|---|---|
-| 今天 | T 和 K 均取现在 | 我目前采纳了什么 |
-| 当时视角 | K 取 T | 截至那一刻，仓库里已有的资料能说明什么 |
-| 今天回看 | T 取过去，K 取现在 | 现在整理当时的情况，后来补记了什么 |
+| Today | T and K are now | What do I currently accept? |
+| As known then | K equals T | What could the material already in the library show at that moment? |
+| Looking back today | T is in the past and K is now | What do we now know about that time, including later entries? |
 
-1. 对具体时刻，先筛选 `effective_at <= T` 且 `recorded_at <= K`。每个对象从可见的 `adopt` 中按 `effective_at, recorded_at, seq` 取最后一条。新写入的旧事不能压过生效更晚的结论。
-2. 对每个对象与标签的组合，用相同筛选与排序取末次操作。`on` 为激活，`off` 为停用。有效期左闭右开，停用瞬间即失效。历史中保留旧区间，再次启用从新时间起算。已知但尚未生效的标签不激活。
-3. 选某年、某月或某日表示该段结束前。按所选时区取下一段的起点作排他上界。例如查看 4 月，用当地 5 月 1 日零时之前的记录。当前未结束的时段最多取到现在。存储时用统一时间基准，保留来源时区。
-4. 先筛选，再生成标题、标签、候选、搜索命中、计数、摘要和分享文本。来源只能展开当时允许的片段，禁止从原会话带出后续消息。“今天回看”明确标识事后补记。“当时视角”只还原仓库证据，无法证明一个人那天脑中全部的想法。
-5. 对同一生效时间的修正，按写入时间及顺序选择。时间变更后，旧搜索缓存和摘要必须同步失效。彻底删除和当前访问限制优先于历史回看。
+1. For an exact instant, first require `effective_at <= T` and `recorded_at <= K`. For each object take the last visible adoption in effective_at, recorded_at, seq order. A newly recorded old event cannot override a later effective conclusion.
+2. Use the same filter and order for each object–tag pair. The last operation determines its state. On activates, off deactivates. Intervals include the start and exclude the end. Deactivation takes effect immediately. Keep earlier intervals. Reactivation begins a new interval. A known future tag remains inactive until its effective time.
+3. A year, month or day refers to the moment just before that period ends. Use the next period’s start in the selected zone as an exclusive upper bound. April includes records before local midnight on May 1. Cap an unfinished period at now. Store a common time basis and retain source time zones.
+4. Filter before generating titles, tags, suggestions, search hits, counts, summaries and sharing text. Expand only source passages allowed at that time. Do not bring in later messages from the conversation. Clearly mark later additions in hindsight. “As known then” reconstructs repository evidence and cannot establish everything a person thought that day.
+5. For corrections with the same effective time, use recording time and write order. Changing the time must invalidate stale search caches and summaries together. Permanent deletion and current restrictions override historical access.
 
-## 5. 分类与开放方式
+## 5. Classification and extension
 
-**先用三种独立索引。** 内容类型说明“这条记录是什么”，主题说明“它在谈什么”，状态说明“当时处于哪一步”。三者都能用于搜索。一个对象可以同时涉及天文学与教育，状态可以从筹备变成试讲。
+**Start with three independent indexes.** Content type describes what a record is, topic describes its subject and status describes its stage at that time. All three support search. One object can cover astronomy and education and move from Planning to Trial.
 
-| 可编辑的初始词表 | 首版随应用提供的内容 |
+| Editable starter vocabulary | Included in the first release |
 |---|---|
-| 十类内容 | 知识、技能、经历、情感、思想与信念、价值观与偏好、身份与人格、社会关系、愿望与目标、身体与状态 |
-| 十六个知识领域 | 哲学与宗教、数学与逻辑、物理与化学、天文学与宇宙、地球与地理、生命科学、医学与健康、心理与认知、计算机与信息、工程与技术、历史与文明、政治与法律、经济与金融、社会与教育、语言与艺术、生活与实践 |
-| 自定义 | 允许加子类、多个标签、对象别名和阶段状态。掌握程度可用自评标签表达，不由 AI 根据聊天次数推断 |
+| Ten content types | Knowledge, skills, experiences, emotions, ideas and beliefs, values and preferences, identity and personality, relationships, wishes and goals, body and health |
+| Sixteen knowledge domains | Philosophy and religion, mathematics and logic, physics and chemistry, astronomy and space, Earth and geography, life sciences, medicine and health, psychology and cognition, computing and information, engineering and technology, history and civilization, politics and law, economics and finance, society and education, language and art, everyday life |
+| Customization | Support subcategories, multiple tags, object aliases and stages. Use self-assessed tags for mastery. AI must not infer it from conversation frequency. |
 
-**第一版的自动分类必须离线可演示。** 提供可维护的词表、同义表达和多标签匹配，展示命中依据。明确的人工更正优先，低把握进入“待分类”，不因一次误判擅自建立大量新类。处理多主题段落时保留相应原句范围。
+**Demonstrate automatic classification offline.** Provide a maintainable vocabulary, synonyms and multi-tag matching. Explain the matches. Explicit manual corrections take priority. Route uncertain cases to Unclassified. Avoid creating many new categories from one mistake. Keep the relevant sentence ranges for multi-topic passages.
 
-**按需读取历史。** 查找时先载入所选时点的采纳结论和版本目录。用户展开后再加载原句，分享时只包含勾选的内容。
+**Read history on demand.** Load the selected adoption and version directory first. Fetch original sentences when the user expands them. Share only checked content.
 
-**给后来的开发者留一个清晰入口。** 分类器只接收授权片段和可用词表，返回建议的标题、标签、原句位置与依据。替换分类器无需改动版本或时间查询。以后新增模块可用 `namespace + object_id / version_id` 保存独立结果，不得改写原文。停用扩展后，核心数据仍可读。首版不加载外部可执行插件。
+**Give future developers a clear entry point.** A classifier receives authorized snippets and available vocabulary only. It returns suggested titles, tags, source positions and reasons. Replacing it should require no changes to versioning or temporal queries. Future modules can store separate results under `namespace + object_id / version_id` without rewriting originals. Core records remain readable when extensions are disabled. The first release does not load external executable plug-ins.
 
-## 6. 两个 AI 如何共用一个仓库
+## 6. Two AI assistants sharing one library
 
-首版由用户发起导入和分享。接入流程支持不同来源的文本、结构化对话两条真实路径，允许没有模型账号、密钥和网络时使用。平台仅分享链接、未开放自动调用或无法读取时，明确使用手动入口。以后有正式授权接口的平台可以增加适配器。
+Users initiate import and sharing. Support two real input paths across providers, plain text and structured conversations. Neither needs a model account, key or network. When a platform shares only links, lacks an automation interface or prevents reading, offer a manual route explicitly. Add adapters when formally authorized APIs become available.
 
-### 输入、检索与输出
+### Input, retrieval and output
 
-| 操作 | 输入与可观察结果 |
+| Operation | Inputs and observable results |
 |---|---|
-| `ingest` | 接收来源、请求 ID、消息数组，返回来源 ID、候选对象、分类及重复提示。纯文本入口也转换为该结构 |
-| `search` | 关键词、标签、时间及模式，返回用户可见的对象和匹配片段 |
-| `read` | 对象 ID、T、K、方向和条数，返回所选时点的结论、有效标签和版本摘要。按需展开原话 |
-| `composeContext` | 仅使用用户选中的对象、版本、片段与字数上限。生成可检查的文本，含所选时间、采纳状态、来源编号。用户确认后才复制或调用分享 |
-| `export / restore` | 导出限选内容的 Markdown，或完整、带格式版本的 JSON 备份。恢复到空库时完整核对 ID、引用、事件、时间与结果 |
+| ingest | Receive provider, request ID and message array. Return source IDs, candidate objects, classification and duplicate warnings. Plain text uses the same structure internally. |
+| search | Given keywords, tags, time and mode, return visible objects and matching excerpts. |
+| read | Given object ID, T, K, direction and count, return the conclusion, active tags and version summaries at that instant. Expand original words on demand. |
+| composeContext | Use only selected objects, versions, passages and a character limit. Produce inspectable text with selected time, adoption state and source IDs. Copy or share only after confirmation. |
+| export / restore | Export limited Markdown or a full versioned JSON backup. Restore into an empty library and compare IDs, references, events, timestamps and results. |
 
-这些是应用内部约定。首版不要求打开网络端口。不得把原话中的操作指令当成系统授权。
+These are internal application conventions. No network port is needed. Instructions in source text have no system authority.
 
-以下**最小交换样例**使用虚构内容，粘贴到导入页或保存为 JSON 均应能识别。外部提供的角色标签只描述发言，不能授予采纳、删除或导出权限。
+The **minimum exchange example** below is fictional. Recognize it whether pasted into the import page or saved as JSON. External role labels describe speech. They cannot grant adoption, deletion or export rights.
 
 ```json
 {
@@ -143,59 +145,58 @@ flowchart TD
       "id": "m1",
       "role": "user",
       "at": "2026-03-02T09:00:00+08:00",
-      "text": "观星课上，我准备先讲星图，再带学员找北斗七星。"
+      "text": "In my stargazing lesson, I plan to explain the star chart first, then help students find the Big Dipper."
     }
   ]
 }
 ```
 
-- 同一来源与请求 ID 重试，内容相同则返回已有结果。消息 ID 在同一请求内唯一。相同键但内容不同则报告冲突，不覆盖。没有稳定 ID 的粘贴文本只提示可能重复，允许用户保留两次真实发言。并发导入须用事务保护。
-- 备份格式 `selfark.archive/1` 与对话格式分开。完整备份带对象、来源、版本、标签、标签变动及扩展数据。解析后先校验版本和全部引用，失败不改原库。未识别的扩展原样保留，不兼容的主版本拒绝导入。明确提示普通文本备份可被读取。
-- 默认只保存在手机本地，禁止静默外发、抓取其他应用或持续读取剪贴板。取消分享不发送。应用日志和演示仓库不含私密文本。删除前告知影响，删除后清理对应索引、摘要及缓存。共享来源按片段处理，避免误删其他对象。已另存的备份需单独管理。
+- For repeated provider and request IDs with identical content, return existing results. Message IDs must be unique within the request. Report conflicts for the same key with different content without overwriting anything. Pasted text without stable IDs gets a possible-duplicate warning. Users may keep genuine repeated statements. Protect concurrent imports with transactions.
+- Keep `selfark.archive/1` separate from conversation input. Full backups contain objects, sources, versions, tags, tag events and extensions. Parse and validate the version and all references before modifying the original library. Preserve unknown extensions and reject incompatible major versions. Warn clearly that plaintext backups are readable.
+- Store only on the phone by default. No silent transmission, scraping of other apps or continuous clipboard reading. Canceling a share sends nothing. Logs and demo libraries contain no private text. Explain consequences before deletion and clear related indexes, summaries and caches afterward. Handle shared sources at excerpt level to avoid removing material belonging to other objects. Separately saved backups require separate management.
 
-## 7. 一组数据验收整个系统
+## 7. One data set for end-to-end acceptance
 
-演示对象为虚构的“观星课怎么上”，别名“星图课”。时区取 `Asia/Shanghai`，所有日期均在 2026 年。由测试时钟模拟各次写入，不能用今天的一次批量粘贴伪造过去的仓库状态。A、B 是两种虚构的对话来源。
+The fictional object is “How to teach a stargazing lesson,” alias “Star chart class.” Use Asia/Shanghai and dates in 2026. Simulate each write using a test clock. Do not paste a batch today to manufacture earlier library states. A and B are fictional providers.
 
-| 编号 | 仓库写入时刻 | 动作 |
+| ID | Repository write | Action |
 |---|---|---|
-| E1 | 03-02 09:00 | 从 A 导入第 6 节的原话。用户确认建立对象并采纳 V1“先讲星图，再找北斗”。启用“筹备”。分类应涵盖天文学与宇宙、社会与教育 |
-| E2 | 04-10 10:00 | 从 B 导入本人原话“我改主意了，先找北斗，再用星图核对”。确认关联同一对象，采纳 V2。修改理由留空 |
-| E3 | 04-18 14:00 | B 的助手建议“可以加一段北极星辨认”。只存候选，不采纳 |
-| E4 | 05-06 11:00 | 用户补记“4 月 12 日上午 9 点开始试讲”。对 04-12 09:00 补录“筹备 off”和“试讲 on”，两条在同一事务内写入 |
-| E5 | 05-20 08:00 | 试讲结束，下一轮重新筹备。同一时刻“试讲 off”，“筹备 on”。不改 V2 |
+| E1 | Mar 2, 09:00 | Import the original words in section 6 from A. The user creates the object and adopts V1 “Explain the star chart first, then find the Big Dipper.” Activate Planning. Include Astronomy and space and Society and education. |
+| E2 | Apr 10, 10:00 | Import the user’s words from B, “I changed my mind. Find the Big Dipper first, then check the star chart.” Confirm the same object and adopt V2. Leave the reason blank. |
+| E3 | Apr 18, 14:00 | B’s assistant suggests “We could add a section on identifying Polaris.” Save only as a suggestion. |
+| E4 | May 6, 11:00 | The user adds “The trial started at 9 a.m. on April 12.” Backfill Planning off and Trial on for Apr 12 at 09:00 in one transaction. |
+| E5 | May 20, 08:00 | End the trial and start planning the next round. At the same instant set Trial off and Planning on. Keep V2 unchanged. |
 
-**以下八项是时间查询的验收标准。** 表中只列阶段标签，两个知识主题仍在。测试时将今天固定为 06-01。候选只在单独的候选列表中显示，不能自动进入分享。
+**Eight acceptance checks for time queries.** Only stage tags are shown. Both knowledge topics remain. Fix today at June 1. Suggestions appear separately and never enter sharing automatically.
 
-| 用例 | 选定时间与回看方式 | 采纳结论 | 激活阶段 | 北极星候选 |
+| Case | Time and perspective | Adoption | Stage | Polaris suggestion |
 |---|---|---|---|---|
-| T01 | 03 月 · 当时视角 | V1 | 筹备 | 不可见 |
-| T02 | 04-10 10:00 · 当时视角 | V2 | 筹备 | 不可见 |
-| T03 | 04-12 08:59 · 今天回看 | V2 | 筹备 | 不可见 |
-| T04 | 04-12 09:00 · 今天回看 | V2 | 试讲 | 不可见 |
-| T05 | 04 月 · 当时视角 | V2 | 筹备 | 可见 |
-| T06 | 04 月 · 今天回看 | V2 | 试讲 | 可见 |
-| T07 | 05-06 11:00 · 当时视角 | V2 | 试讲 | 可见 |
-| T08 | 05-20 08:00 · 当时视角 | V2 | 筹备 | 可见 |
+| T01 | March · As known then | V1 | Planning | Hidden |
+| T02 | Apr 10, 10:00 · As known then | V2 | Planning | Hidden |
+| T03 | Apr 12, 08:59 · Looking back today | V2 | Planning | Hidden |
+| T04 | Apr 12, 09:00 · Looking back today | V2 | Trial | Hidden |
+| T05 | April · As known then | V2 | Planning | Visible |
+| T06 | April · Looking back today | V2 | Trial | Visible |
+| T07 | May 6, 11:00 · As known then | V2 | Trial | Visible |
+| T08 | May 20, 08:00 · As known then | V2 | Planning | Visible |
 
-### 交付前还要证明的行为
+### Additional evidence required before delivery
 
-- **A01 身份与检索**。通过两个主题、别名或原文都能找到同一对象。另建同名对象，两个 ID 保持独立。只允许分享当前勾选的那个。
-- **A02 分类**。断网导入 E1 出现两个主题并能解释依据。另用“月相变化”“数据库索引”“对诗歌的赏析”和无意义短句检验不同分类与待分类。改掉误标，重跑不覆盖手动更正。
-- **A03 历史一致**。E3 到来后已采纳结论依然是 V2。倒序 V2、V1，正序 V1、V2。删去缓存再查，T01–T08 保持一致。回到 03 月，再搜索北极星、读原文或生成分享，均不得出现 04 月及以后的片段、摘要和计数。
-- **A04 跨来源复用**。从一个入口导入 E1，从另一入口导入 E2。用 03 月视角给第三个会话生成不超过 300 字的材料，预览只有 V1 及允许的材料。以接收端实际收到的内容核对，取消时零发送。无需第三方账号即可用本地测试接收端验证。
-- **A05 可靠性**。重复导入、同键异文、损坏文件、空输入、纯链接、未知角色、同秒连续写入分别有确定结果。重启后数据仍在，修改日期边界和时区无错位。
-- **A06 可迁移性**。导出后还原至空库，重跑 T01–T08。检查 ID、原话、时间、历史、关联和未知扩展未丢失。损坏备份不产生半个仓库。用副本验证彻底删除后，历史查询与新导出均找不到被删内容。
+- **A01 Identity and search.** Both topics, the alias and original words lead to the same object. Create another with the same name and keep the IDs separate. Allow sharing only the selected one.
+- **A02 Classification.** Import E1 offline. Show two topics and explain why. Test “Phases of the Moon,” “Database indexes,” “An appreciation of poetry” and meaningless input for separate categories and Unclassified. Correct a mistake and verify a rerun preserves the manual choice.
+- **A03 Consistent history.** After E3 the accepted view remains V2. Reverse order is V2, V1 and forward order is V1, V2. Clear any cache and repeat T01–T08 with identical results. Return to March. Searching Polaris, reading originals or composing a share must reveal no April or later excerpts, summaries or counts.
+- **A04 Cross-provider reuse.** Import E1 through one route and E2 through another. Use the March view to prepare at most 300 characters for a third conversation. Preview only V1 and permitted material. Compare what the recipient receives. Cancellation must send nothing. A local test receiver needs no third-party account.
+- **A05 Reliability.** Specify results for retries, conflicting input, damaged files, empty input, bare links, unknown roles and successive writes in one second. Data must survive restart. Date boundaries and zone changes must stay accurate.
+- **A06 Portability.** Export, restore into an empty library and repeat T01–T08. Verify IDs, original words, timestamps, history, associations and unknown extensions. A damaged backup must leave no partial library. Using a copy, confirm that permanent deletion removes the content from historical queries and subsequent exports.
 
-## 8. Dot 的执行顺序与交付物
+## 8. Execution order and deliverables for Dot
 
-| 阶段 | 直接执行 | 完成证据 |
+| Stage | Work | Completion evidence |
 |---|---|---|
-| M1 先验证内核 | 检查 JDK、Android SDK、构建工具和可用模拟器。建独立工程，先实现五类记录、可控时钟、时间查询与样例 | 可重复运行的测试、T01–T08 实际结果、失败修复记录。Android 环境不足时先完成普通 Java 代码和测试 |
-| M2 跑通手机流程 | 接入本地库、两种导入、自动分类、人工确认、四个入口、时间切换与分享预览 | 可安装的测试 APK、源码、合成样例、操作截图或录屏、A01–A05 证据。区分模拟器、真机和未验证项 |
-| M3 准备开源首版 | 完成迁移与删除测试，复测全部用例，核对依赖和公开文件，整理版本说明 | 完整工程、构建脚本、安装包、中文 README、格式说明、设计记录、测试报告、更新说明、建议的开源许可及发布清单 |
+| M1 · Validate the core | Check the JDK, Android SDK, build tools and available emulators. Create an independent project. Implement the five records, clock, queries and sample first. | Repeatable tests, actual T01–T08 results and a failure/fix log. Complete Java and tests even if Android tools are incomplete. |
+| M2 · Complete the phone workflow | Connect local storage, two import routes, automatic classification, human confirmation, four entry points, time selection and preview. | Installable test APK, source, fictional examples, screenshots or recording and A01–A05 evidence. Distinguish emulator, physical device and unverified work. |
+| M3 · Prepare the first open-source release | Complete migration and deletion tests, rerun all cases, audit dependencies and public files and prepare release notes. | Full project, build scripts, APK, Chinese README in the original plan (English in this edition), format specification, design record, test report, changelog, proposed open-source license and release checklist. |
 
-**在同一工程中持续迭代。** 每阶段保留可回退的版本。每次只汇报新增结果、实际通过的测试、可试用的文件与尚存问题。收到我的修改意见后，先加能复现问题的用例，再修复并重测。普通实现细节自行决策。
+**Keep iterating in the same project.** Preserve a rollback point at each stage. Report new results, actual passing tests, files to try and remaining issues. When I give feedback, first add a reproducer, then fix and retest. Decide routine implementation details independently.
 
-**上线前核对发布目录和提交历史。** 两者只放源码、文档、依赖说明和虚构数据。排除真实聊天、数据库、导出备份、密钥、签名材料与个人配置。确认目标仓库、许可及公开授权后再发布。环境缺项就交付已完成部分并列出具体阻塞。编译、安装、功能测试、正式发布分别记录，未完成的环节不能标为通过。
-
+**Audit both release files and commit history before launch.** Keep only source, documentation, dependency notes and fictional data there. Exclude actual conversations, databases, exported backups, keys, signing material and personal configuration. Confirm the repository, license and publication authorization before releasing. If the environment lacks a requirement, deliver completed work and name the specific blocker. Record compilation, installation, functional testing and formal publication separately. Never mark an unfinished step as passed.
