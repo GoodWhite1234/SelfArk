@@ -50,7 +50,27 @@ jobs:
           echo "Runner: $ImageOS / $ImageVersion ; AVD profile=$PROFILE ; API=$API ; expectation=$EXPECTED" | tee evidence/result.txt
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
-          sdkmanager --install platform-tools emulator "system-images;android-$API;google_apis;x86_64" 2>&1 | tee evidence/sdk.log
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$RUNNER_TEMP/android-sdk}}"
+          mkdir -p "$SDK_ROOT"
+          SDKMANAGER="$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            TOOLS="$RUNNER_TEMP/android-command-tools.zip"
+            curl --fail --location --retry 2 --output "$TOOLS" https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip
+            echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  $TOOLS" | sha256sum -c
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            unzip -q "$TOOLS" -d "$RUNNER_TEMP/selfark-tools"
+            mv "$RUNNER_TEMP/selfark-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/selfark"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/selfark/bin/sdkmanager"
+          fi
+          export ANDROID_HOME="$SDK_ROOT" ANDROID_SDK_ROOT="$SDK_ROOT"
+          export PATH="$(dirname "$SDKMANAGER"):$SDK_ROOT/platform-tools:$SDK_ROOT/emulator:$PATH"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          printf '%s\n' "$(dirname "$SDKMANAGER")" "$SDK_ROOT/platform-tools" "$SDK_ROOT/emulator" >> "$GITHUB_PATH"
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > evidence/sdk-licenses.log
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install platform-tools emulator "system-images;android-$API;google_apis;x86_64" 2>&1 | tee evidence/sdk.log
           "$ANDROID_HOME/emulator/emulator" -version 2>&1 | tee evidence/emulator-version.txt
           "$ANDROID_HOME/emulator/emulator" -accel-check
           echo no | avdmanager create avd --force --name SelfArkTest --package "system-images;android-$API;google_apis;x86_64" --device "$PROFILE"
