@@ -1,7 +1,7 @@
 # Android virtual-device compatibility: test attempt record
 
-**Last updated:** 2026-12-28 07:04 UTC (15:04 China Standard Time)  
-**Status:** One Android 15 reference AVD smoke test passed. Other Android versions and physical/OEM devices remain unverified.
+**Last updated:** 2026-12-28 07:42 UTC (15:42 China Standard Time)  
+**Status:** Android 15 release and Android 13 compatibility candidate reference AVD smoke tests passed. Other Android versions and physical/OEM devices remain unverified.
 
 ## Release under test
 
@@ -74,6 +74,37 @@ The unpublished API 33 compatibility candidate now also rejects malformed unpair
 
 The [diagnostic artifact](https://github.com/GoodWhite1234/SelfArk/actions/runs/52239632230/artifacts/18026942914) is listed as 26.4 KB with SHA-256 `26d066d735f6a982d45c2f165cc4d3f3e1bd89cbe24bf8ab55fb59cd85a9f0d1`. The browser download did not complete during review, so artifact contents and digest were not independently inspected. These results are from the public Actions job log, not an OEM phone. No broad device-compatibility claim is made; Android 13/14/16/17, system file-picker export and restore, full Keystore persistence across reboot, and actual manufacturer hardware remain outstanding.
 
+### Run 5: successful Android 13 compatibility candidate smoke test
+
+[Run 5](https://github.com/GoodWhite1234/SelfArk/actions/runs/52245163336), [android13-compat-test](https://github.com/GoodWhite1234/SelfArk/tree/android13-compat-test) at commit [3493f10](https://github.com/GoodWhite1234/SelfArk/commit/3493f10586128e8188b430194c88a1eb325948db), completed **Success** in 3m 26s (emulator job 3m 23s). Unlike Run 4, this run built the compatibility source on the runner with a newly generated 2048-bit RSA self-signed test key. The [build log](https://github.com/GoodWhite1234/SelfArk/actions/runs/52245163336/job/161563435803#step:5:24) reports APK Signature Scheme v3 verified, one signer, package `app.selfark.compat`, version code 5, version name `0.3.2-compat-test`, minimum API 33 and target/compile API 35. The build and checking step completed in 11 s. This result applies to the CI-built candidate, not the separately signed local candidate APK. There was a compiler deprecation note, not an error.
+
+The [runtime log](https://github.com/GoodWhite1234/SelfArk/actions/runs/52245163336/job/161563435803#step:6:109) reports the following actual properties and results.
+
+| Property | Observed value |
+|---|---|
+| Intended AVD profile | Pixel 7 |
+| Manufacturer / reported model | Google / sdk_gphone64_x86_64 |
+| Android release / API | 13 / 33 |
+| Security patch | 2024-03-01 |
+| Build fingerprint | google/sdk_gphone64_x86_64/emu64x:13/TE1A.240213.009/12342917:userdebug/dev-keys |
+| ABI | x86_64 |
+| Display | 1080 x 2400, density 420 dpi |
+
+| Test | Result |
+|---|---|
+| SDK image and AVD boot, ADB/API verification | Pass |
+| Candidate build and static/signing checks | Pass, v3 signature |
+| APK streamed install | Pass: Success |
+| Cold start of app.selfark.compat/selfark.Main | Pass: Status ok, TotalTime 2079 ms |
+| Home screen | PASS 01-home SelfArk Capture a conversation |
+| Fictional demo | PASS 03-demo Fictional demo |
+| April as-known view | PASS 07-april-as-known Adopted V2 Planning |
+| April looking-back view | PASS 13-april-looking-back Adopted V2 Trial |
+| Force-stop and relaunch | PASS 14-relaunch SelfArk Capture a conversation |
+| Workflow final result | PASS: candidate APK install, launch, dual-time demo, relaunch |
+
+The runner produced [SelfArk-candidate-api33-pixel_7](https://github.com/GoodWhite1234/SelfArk/actions/runs/52245163336/artifacts/18029662119), reported size 27.2 KB and SHA-256 `8df8b8079a5a06f3d76112f9f890cf847a960c02c567e25f5c0db304460f5930`. The browser download timed out; its contents, digest, and the recorded CI APK hash have not been independently inspected. The observed evidence is from the Actions job log. The test demonstrates runtime operation on a Google API 33 reference AVD and does not certify Android 13 phones, other versions, or data persistence across reboot. The local candidate's malformed UTF-16 rejection regression passed host tests; it was not specifically exercised by this smoke test. No candidate APK was published or merged into the default branch.
+
 ## Test scope and outstanding checks
 
 The checked-in [workflow](https://github.com/GoodWhite1234/SelfArk/blob/main/.github/workflows/android-emulator.yml) is intended to record model, Android release, API, build fingerprint, security patch, CPU ABI, screen dimensions and density. Run 4 confirmed the release checksum, installation, UI launch, fictional stargazing dual-time demo (April Planning versus Trial), and force-stop/relaunch; the workflow produced a diagnostic artifact. This evidence is scoped to one API 35 Google AVD. On API 33 and 34 the current release should reject installation due to its minimum API 35, but this rejection has not yet been observed in an emulator.
@@ -84,7 +115,7 @@ Previous Java unit/integration tests, host-side storage and backup/migration che
 
 [Statcounter worldwide Android mobile OS-version web-usage share, November 2026](https://gs.statcounter.com/os-version-market-share/android/mobile/worldwide) reported Android 13 (10.61%), 14 (11.02%), 15 (16.24%), 16 (32.04%), and 17 (11.17%). Android 15–17 account for 59.45% and Android 13–17 for 81.08% of that sample. These are theoretical eligible version shares, not measured installation coverage, device market share, or test pass rates.
 
-A separate unpublished Android 13+ compatibility candidate (v0.3.2-compat-test, minimum API 33) replaces API-34-only Stream.toList calls with compatible collection operations. Host tests, build, signing and static checks passed. It has not been verified on an Android emulator or physical device and is not released. The public release remains Android 15+.
+A separate unpublished Android 13+ compatibility candidate (v0.3.2-compat-test, minimum API 33) replaces API-34-only Stream.toList calls with compatible collection operations. Host tests, build, signing and static checks passed. The CI-built candidate passed the API 33 reference AVD smoke test in Run 5, but has not been verified on physical devices or other OS versions and is not released. The public release remains Android 15+.
 
 Google AVDs do not emulate Samsung One UI, Xiaomi HyperOS, OPPO ColorOS, vivo firmware, or HONOR MagicOS. Manufacturer-specific compatibility must be established separately with actual manufacturer devices or authorized remote-device labs, such as [Samsung Remote Test Lab](https://developer.samsung.com/remote-test-lab) and [Xiaomi cloud testing](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=1523). No OEM-specific pass is claimed.
 
@@ -93,6 +124,6 @@ Google AVDs do not emulate Samsung One UI, Xiaomi HyperOS, OPPO ColorOS, vivo fi
 1. Completed for the API 35 reference: Linux runtime dependencies, executable, KVM, explicit AVD registry, and bounded diagnostics.
 2. Verify available SDK image packages rather than assuming the requested API 37 image exists.
 3. Completed: Android 15 reference install and UI smoke test. Expand in small batches to avoid unnecessary resource use.
-4. Test the Android 13+ candidate on supported profiles before publishing it; use actual devices or approved remote labs for vendor firmware validation.
+4. Completed for the API 33 reference: CI-built candidate install and UI smoke test. Test the same candidate on API 34, 35 and 36 profiles in small batches; use actual devices or approved remote labs for vendor firmware validation before broad compatibility claims.
 
 This report documents observed evidence and remaining work only. It does not certify device compatibility or replace physical-device testing.
