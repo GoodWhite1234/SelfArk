@@ -1,0 +1,159 @@
+name: Android emulator compatibility matrix
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-emulator.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - api: 33
+            profile: pixel_5
+            expected: incompatible
+          - api: 34
+            profile: pixel_6
+            expected: incompatible
+          - api: 35
+            profile: pixel_7
+            expected: supported
+          - api: 36
+            profile: pixel_8
+            expected: supported
+          - api: 37
+            profile: pixel_8_pro
+            expected: supported
+          - api: 35
+            profile: pixel_tablet
+            expected: supported
+    env:
+      API: ${{ matrix.api }}
+      PROFILE: ${{ matrix.profile }}
+      EXPECTED: ${{ matrix.expected }}
+      APK_SHA256: 4318f9b25f2a737688bdcc2a725fe429f0036ee1c5f263a6ff7a4e8e375dd8df
+    steps:
+      - name: Install official Android emulator tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          echo "Runner: $ImageOS / $ImageVersion ; AVD profile=$PROFILE ; API=$API ; expectation=$EXPECTED" | tee evidence/result.txt
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --install platform-tools emulator "system-images;android-$API;google_apis;x86_64" 2>&1 | tee evidence/sdk.log
+          "$ANDROID_HOME/emulator/emulator" -version 2>&1 | tee evidence/emulator-version.txt
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          echo no | avdmanager create avd --force --name SelfArkTest --package "system-images;android-$API;google_apis;x86_64" --device "$PROFILE"
+          cat "$HOME/.android/avd/SelfArkTest.avd/config.ini" > evidence/avd-config.ini
+      - name: Boot virtual device
+        shell: bash
+        run: |
+          set -euo pipefail
+          nohup "$ANDROID_HOME/emulator/emulator" -avd SelfArkTest -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 > evidence/boot.log 2>&1 &
+          timeout 480 adb wait-for-device
+          timeout 480 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          {
+            for prop in ro.product.manufacturer ro.product.model ro.build.version.release ro.build.version.sdk ro.build.version.security_patch ro.build.fingerprint ro.product.cpu.abi; do
+              printf '%s: ' "$prop"; adb shell getprop "$prop"
+            done
+            adb shell wm size; adb shell wm density
+          } | tee evidence/device.txt
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "$API"
+      - name: Install exact released APK and exercise UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 2 --output SelfArk-0.3.1-test.apk https://github.com/GoodWhite1234/SelfArk/releases/download/v0.3.1-test/SelfArk-0.3.1-test.apk
+          echo "$APK_SHA256  SelfArk-0.3.1-test.apk" | sha256sum -c | tee evidence/apk-checksum.txt
+          adb logcat -c
+          set +e
+          adb install SelfArk-0.3.1-test.apk > evidence/install.txt 2>&1
+          result=$?
+          set -e
+          cat evidence/install.txt
+          if [ "$EXPECTED" = incompatible ]; then
+            test "$result" -ne 0
+            grep -q INSTALL_FAILED_OLDER_SDK evidence/install.txt
+            echo "EXPECTED INCOMPATIBLE: current release requires Android 15; no runtime test" | tee -a evidence/result.txt
+            exit 0
+          fi
+          test "$result" -eq 0
+          adb shell am start -W -n app.selfark.en/selfark.Main | tee evidence/launch.txt
+          python3 - <<'PY'
+          import subprocess, time, re, xml.etree.ElementTree as ET, pathlib
+          out=pathlib.Path('evidence')
+          def adb(*args):
+              return subprocess.check_output(['adb',*args], text=True,timeout=45)
+          def nodes(label):
+              adb('shell','uiautomator','dump','/sdcard/selfark-window.xml')
+              xml=adb('exec-out','cat','/sdcard/selfark-window.xml')
+              (out/(label+'.xml')).write_text(xml)
+              return list(ET.fromstring(xml).iter('node'))
+          def check(label, *texts):
+              for attempt in range(6):
+                  ns=nodes(label)
+                  alltext=' '.join(n.get('text','') for n in ns)
+                  if all(t in alltext for t in texts):
+                      print('PASS',label,*texts); return
+                  time.sleep(1)
+              raise AssertionError((label,texts,alltext))
+          def click(label, text):
+              for attempt in range(8):
+                  ns=nodes(label)
+                  for n in ns:
+                      if text in n.get('text','') and n.get('clickable')=='true':
+                          nums=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
+                          if len(nums)==4 and nums[2]>nums[0] and nums[3]>nums[1]:
+                              adb('shell','input','tap',str((nums[0]+nums[2])//2),str((nums[1]+nums[3])//2))
+                              time.sleep(0.8);return
+                  size=adb('shell','wm','size')
+                  w,h=map(int,re.findall(r'(\d+)x(\d+)',size)[-1])
+                  adb('shell','input','swipe',str(w//2),str(h*8//10),str(w//2),str(h*2//10),'350')
+              raise AssertionError(('not found',text))
+          check('01-home','SelfArk','Capture a conversation')
+          click('02-demo-button','Try the stargazing demo')
+          check('03-demo','Fictional demo')
+          click('04-timeline','Timeline')
+          click('05-april','View this point in time')
+          click('06-memory','How to teach a stargazing lesson')
+          check('07-april-as-known','Adopted V2','Planning')
+          click('08-home','Home')
+          click('09-timeline','Timeline')
+          click('10-select-view','Look back from today')
+          click('11-april-lookback','View this point in time')
+          click('12-memory','How to teach a stargazing lesson')
+          check('13-april-looking-back','Adopted V2','Trial')
+          adb('shell','am','force-stop','app.selfark.en')
+          adb('shell','am','start','-W','-n','app.selfark.en/selfark.Main')
+          check('14-relaunch','SelfArk','Capture a conversation')
+          print('PASS install, launch, fictional dual-time demo, force-stop and relaunch')
+          PY
+          echo "PASS: released APK install, launch, dual-time demo, relaunch" | tee -a evidence/result.txt
+      - name: Capture logs
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          adb logcat -d -v threadtime > evidence/logcat.txt 2>&1 || true
+          adb emu kill || true
+      - name: Retain reproducible test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SelfArk-api${{ matrix.api }}-${{ matrix.profile }}
+          path: evidence/
+          retention-days: 14
