@@ -57,13 +57,17 @@ Internal codename `i`. The English **0.3.1-test** build requires Android 15 or l
 
 The English build uses a separate application ID (`app.selfark.en`). **Keep M2 and M3 installed.** Test builds use temporary signatures and may not install over a previous build. Use the [migration guide](docs/SelfArk-Migration.md) to move a trusted test backup into an empty library.
 
+**New experimental pre-release:** [SelfArk 0.3.3-test — Restore Safety Candidate](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3.3-test) strengthens restore validation and encrypted snapshot preflight on a [separate test branch](https://github.com/GoodWhite1234/SelfArk/tree/test/atomic-restore-033). It targets Android 13+ (minimum API 33); a fresh CI build passed installation, fictional dual-time demo and relaunch on an Android 16 reference emulator. Actual OEM devices, on-device restore, Keystore and full acceptance remain unverified. The separately signed release APK is not identical to the CI binary; use fictional data only.
+
+Reference emulator results: [Android 15 public beta and Android 13/14 compatibility candidate](docs/SelfArk-Emulator-Test.md) · [Android 16 restore candidate](https://github.com/GoodWhite1234/SelfArk/blob/test/atomic-restore-033/docs/SelfArk-033-Test.md). These are distinct builds, not proof of coverage across all versions or manufacturers.
+
 The English edition still accepts Chinese text. Offline classification recognizes English and Chinese terms. Search supports stored text, bilingual aliases and matching vocabulary across both languages. It does not translate your conversations. Existing Chinese values, stable IDs and timestamps remain intact when you restore a backup.
 
 - **M1** · Plain Java core, controllable clock, five record types, two time dimensions and automated T01–T08 tests.
 - **M2** · Android interface in Java and XML, SQLite storage, import, offline classification, review, search, history and sharing.
 - **M3** · Full JSON backup, empty-library restore, safe handling of shared messages during deletion, atomic rejection of invalid input and access-control regression tests. Host tests passed.
 
-The design and roadmap go beyond what has been verified. Device installation, startup, restart, Keystore, system sharing, file selection and backup exclusions still need device testing. Portable encrypted `.selfark` backups and external AI access through MCP are future work. Never post personal data, databases, actual chats or account details in an issue.
+The design and roadmap go beyond what has been verified. Physical-device installation, startup, restart, Keystore, system sharing, file selection and backup exclusions still need testing; reference emulator smoke tests are not physical-device acceptance. Portable encrypted `.selfark` backups and external AI access through MCP are future work. Never post personal data, databases, actual chats or account details in an issue.
 
 ## Developer documentation
 
@@ -80,6 +84,8 @@ The design and roadmap go beyond what has been verified. Device installation, st
 - [Backup, migration and deletion](docs/SelfArk-Migration.md)
 - [Release checklist](docs/SelfArk-Release-Checklist.md)
 - [English edition verification](docs/SelfArk-English-Test.md)
+- [Reference Android emulator test record](docs/SelfArk-Emulator-Test.md)
+- [0.3.3 candidate host and Android 16 test record](https://github.com/GoodWhite1234/SelfArk/blob/test/atomic-restore-033/docs/SelfArk-033-Test.md)
 
 The first release was developed independently using this project’s requirements, synthetic data, general-purpose SDKs and basic dependencies. Do not consult similar projects or commit real conversations, databases, accounts or keys.
 
