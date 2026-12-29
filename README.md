@@ -65,6 +65,12 @@ The English edition still accepts Chinese text. Offline classification recognize
 
 The design and roadmap go beyond what has been verified. Device installation, startup, restart, Keystore, system sharing, file selection and backup exclusions still need device testing. Portable encrypted `.selfark` backups and external AI access through MCP are future work. Never post personal data, databases, actual chats or account details in an issue.
 
+## Test branch · 0.3.3-test
+
+The [public English beta](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3.1-test) still requires Android 15. This unpublished candidate targets Android 13 and later with a separate app ID, app.selfark.restoretest. It checks a backup before asking for consent and tests whether a snapshot can reopen before replacing the encrypted rows. Use only fictional data. Keep older builds installed. Each build has a temporary signing key.
+
+See the [0.3.3 host test report and device checklist](docs/SelfArk-033-Test.md), [architecture decisions](DESIGN.md) and [prior emulator results](docs/SelfArk-Emulator-Test.md). Prior API 33 and 34 smoke tests apply to the previous compatibility candidate. The current APK has no device result yet.
+
 ## Developer documentation
 
 - [First-release architecture and development brief](docs/SelfArk-v1-Dot.md)

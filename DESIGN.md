@@ -15,3 +15,11 @@ The [first-release brief](docs/SelfArk-v1-Dot.md) defines acceptance. The [four-
 Start with a plain Java core and reproducible tests. Build the Android shell in Java, XML and SQLite. Commit each milestone separately and record test evidence. No online model, cloud synchronization or external executable plug-in in the first release. Document versions and licenses for general-purpose dependencies.
 
 The English edition changes interface copy and fictional examples. An internal vocabulary supports bilingual matching without translating stored user text. The existing archive schema, object identities, time filters and permission checks remain in force.
+
+## 0.3.3-test · Restore and persistence boundaries
+
+The document picker still limits UTF-8 input to 8 MiB. The core takes responsibility for interpreting the archive. Ark.inspectBackup validates the checksum when present, decodes all five record types and validates their relationships before returning a RestorePlan. The UI sees counts and legacy status. It cannot modify the staged records. The dialog binds to that exact plan, so confirmation does not reopen a possibly changed external file. A checksum detects accidental changes only. Missing checksums require explicit legacy consent for trusted M2 exports.
+
+Inside the SQLite transaction, Vault loads the latest library. Ark.applyBackup checks emptiness again and requires legacy consent where applicable. The target keeps its existing clock. Successful adoption of the archive advances the session generation. The seven local MemoryTools operations, object-level scope and current policy remain unchanged. Adapters must still retire sessions when replacing the Ark instance.
+
+Before replacing rows, Vault calls Ark.checkedSnapshot. The normal startup reader must accept the exact serialized content before encryption and DELETE. Any exception before transaction success leaves the previous rows in place. This guards against a write that would prevent reopening the library, including timestamps that cannot be rendered across supported offsets. It adds a full decode on each write and temporarily retains extra objects in memory. Device latency and memory costs need measurement. No new service, permission, schema, network dependency or portable encryption format was introduced.
