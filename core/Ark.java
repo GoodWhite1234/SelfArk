@@ -210,14 +210,40 @@ public final class Ark {
         data.put("sha256",digest(data));
         return Json.encode(data);
     }
-    synchronized void restore(String json,boolean allowLegacy) {
-        require(empty());
+    // Keep the validated records private, including when a UI holds a plan for consent.
+    static final class RestorePlan {
+        private final Ark snapshot;
+        private final boolean legacy;
+        private RestorePlan(Ark snapshot,boolean legacy) {
+            this.snapshot=snapshot;
+            this.legacy=legacy;
+        }
+        boolean legacy() { return legacy; }
+        int objectCount() { return snapshot.objects.size(); }
+        int sourceCount() { return snapshot.sources.size(); }
+    }
+    static RestorePlan inspectBackup(String json) {
         Map<?,?> root=(Map<?,?>)Json.parse(json);
-        if(root.containsKey("sha256")) {
+        boolean legacy=!root.containsKey("sha256");
+        if(!legacy) {
             Object expected=root.remove("sha256");
             require(digest(root).equals(expected));
-        } else require(allowLegacy);
-        Ark next=decode(root,clock);
+        }
+        return new RestorePlan(decode(root,Instant::now),legacy);
+    }
+    synchronized String checkedSnapshot() {
+        String json=archive();
+        // Use the startup reader before any encrypted rows are replaced.
+        reopen(json,clock);
+        return json;
+    }
+    synchronized void restore(String json,boolean allowLegacy) {
+        require(empty());
+        applyBackup(inspectBackup(json),allowLegacy);
+    }
+    synchronized void applyBackup(RestorePlan plan,boolean allowLegacy) {
+        require(empty() && (!plan.legacy || allowLegacy));
+        Ark next=plan.snapshot;
         objects.putAll(next.objects);
         sources.putAll(next.sources);
         tags.putAll(next.tags);
