@@ -11,3 +11,4 @@ python3 restart.py "$out"
 java -cp "$out" selfark.ArchiveTest
 java -cp "$out" selfark.LanguageTest
 java -cp "$out" selfark.RestoreBoundaryTest
+java -cp "$out" selfark.ProfileTest

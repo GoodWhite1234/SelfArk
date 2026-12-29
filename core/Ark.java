@@ -36,7 +36,7 @@ public final class Ark {
     private final List<Version> versions = new ArrayList<>();
     private final List<ObjectTag> events = new ArrayList<>();
 
-    public Ark(Supplier<Instant> clock) { this.clock = Objects.requireNonNull(clock); }
+    public Ark(Supplier<Instant> clock) { this.clock = Objects.requireNonNull(clock); profiles=new Profiles(clock); }
     public Ark() { this(Instant::now); }
     private static String uuid() { return UUID.randomUUID().toString(); }
     private static void require(boolean valid) {
@@ -177,13 +177,15 @@ public final class Ark {
         return tag(group,name,null);
     }
     private Map<?,?> extensions=Map.of();
+    private Profiles profiles;
+    synchronized Profiles profiles() { return profiles; }
     private long generation;
     synchronized boolean contains(String id) { return objects.containsKey(id); }
     synchronized long generation() { return generation; }
     synchronized boolean hasExtensions() { return !extensions.isEmpty(); }
     synchronized boolean empty() {
         return objects.isEmpty() && sources.isEmpty() && tags.isEmpty() &&
-            versions.isEmpty() && events.isEmpty() && extensions.isEmpty();
+            versions.isEmpty() && events.isEmpty() && profiles.empty() && extensions.isEmpty();
     }
     private Map<String,Object> fields() {
         Map<String,Object> data=new TreeMap<>();
@@ -194,7 +196,9 @@ public final class Ark {
         data.put("versions",versions);
         data.put("events",events);
         data.put("seq",seq);
-        data.put("extensions",extensions);
+        Map<Object,Object> extra=new LinkedHashMap<>(extensions);
+        if(!profiles.empty()) extra.put(Profiles.KEY,profiles.exportData());
+        data.put("extensions",extra);
         return data;
     }
     synchronized String archive() { return Json.encode(fields()); }
@@ -219,6 +223,7 @@ public final class Ark {
             this.legacy=legacy;
         }
         boolean legacy() { return legacy; }
+        int profileCount() { return snapshot.profiles.list().size(); }
         int objectCount() { return snapshot.objects.size(); }
         int sourceCount() { return snapshot.sources.size(); }
     }
@@ -244,6 +249,9 @@ public final class Ark {
     synchronized void applyBackup(RestorePlan plan,boolean allowLegacy) {
         require(empty() && (!plan.legacy || allowLegacy));
         Ark next=plan.snapshot;
+        Profiles staged=Profiles.load(next.profiles.exportData(),clock);
+        profiles.revoke();
+        profiles=staged;
         objects.putAll(next.objects);
         sources.putAll(next.sources);
         tags.putAll(next.tags);
@@ -254,6 +262,8 @@ public final class Ark {
         generation++;
     }
     synchronized void clearAll() {
+        profiles.revoke();
+        profiles=new Profiles(clock);
         objects.clear();
         versions.clear();
         tags.clear();
@@ -294,7 +304,9 @@ public final class Ark {
         require(root.keySet().equals(db.fields().keySet()) && "selfark.archive/1".equals(root.get("schema")));
         db.seq=(Long)root.get("seq");
         require(db.seq>=0 && db.seq<Long.MAX_VALUE-1000000 && root.get("extensions") instanceof Map);
-        db.extensions=(Map<?,?>)root.get("extensions");
+        Map<?,?> extra=(Map<?,?>)root.get("extensions");
+        if(extra.containsKey(Profiles.KEY)) db.profiles=Profiles.load(extra.remove(Profiles.KEY),clock);
+        db.extensions=extra;
         for(MemoryObject v:rows(root,"objects",MemoryObject.class)) require(db.objects.put(v.id,v)==null);
         for(Tag v:rows(root,"tags",Tag.class)) require(db.tags.put(v.id,v)==null);
         for(Source v:rows(root,"sources",Source.class)) require(db.sources.put(v.id,v)==null);
