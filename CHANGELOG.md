@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0-test · 2026-12-30
+
+- Add independent profiles, three memory categories, attributed drafts and explicit approval.
+- Preserve revisions and compare past knowledge with later entries. Select approved core and topic notes for revocable local preview and Markdown export.
+- Store profile records in a validated archive extension. Preserve legacy restore and existing tool scope.
+- Separate Android 13+ package with a two-profile fictional restore exercise and a pinned APK workflow option.
+
 ## 0.3.1-test · English edition
 
 - English interface, samples, documentation, architecture overview and test messages. Chinese input and offline classification remain available. Matching vocabulary supports bilingual search.

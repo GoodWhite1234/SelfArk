@@ -23,3 +23,7 @@ The document picker still limits UTF-8 input to 8 MiB. The core takes responsibi
 Inside the SQLite transaction, Vault loads the latest library. Ark.applyBackup checks emptiness again and requires legacy consent where applicable. The target keeps its existing clock. Successful adoption of the archive advances the session generation. The seven local MemoryTools operations, object-level scope and current policy remain unchanged. Adapters must still retire sessions when replacing the Ark instance.
 
 Before replacing rows, Vault calls Ark.checkedSnapshot. The normal startup reader must accept the exact serialized content before encryption and DELETE. Any exception before transaction success leaves the previous rows in place. This guards against a write that would prevent reopening the library, including timestamps that cannot be rendered across supported offsets. It adds a full decode on each write and temporarily retains extra objects in memory. Device latency and memory costs need measurement. No new service, permission, schema, network dependency or portable encryption format was introduced.
+
+## 0.4.0-test
+
+The [profile namespace](docs/SelfArk-Profiles.md) separates attributed notes from the original object store. Local profile selection controls context. Existing tools cannot enumerate profile records. Restoring either kind of data uses the same validated restore plan and encrypted snapshot transaction.
