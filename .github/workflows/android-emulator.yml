@@ -15,7 +15,7 @@ on:
       profile:
         type: choice
         description: Virtual hardware profile
-        options: [pixel_7, pixel_5, pixel_6, pixel_8, pixel_tablet]
+        options: [pixel_7, pixel_5, pixel_6, pixel_tablet]
         default: pixel_7
 permissions:
   contents: read
@@ -41,8 +41,8 @@ jobs:
           mkdir -p evidence
           echo "$BUILD $GITHUB_SHA API $API $PROFILE" | tee evidence/result.txt
           if [[ $BUILD == candidate ]]; then
-            grep -q 'package="app.selfark.compat"' android/AndroidManifest.xml
-            echo 'PACKAGE=app.selfark.compat' >> "$GITHUB_ENV"
+            grep -q 'package="app.selfark.restoretest"' android/AndroidManifest.xml
+            echo 'PACKAGE=app.selfark.restoretest' >> "$GITHUB_ENV"
           else
             (( API >= 35 )) || { echo "Release requires API 35+"; exit 1; }
             echo 'PACKAGE=app.selfark.en' >> "$GITHUB_ENV"
@@ -98,6 +98,12 @@ jobs:
           export ANDROID_AVD_HOME="$RUNNER_TEMP/selfark-avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          timeout 30 avdmanager list device | tr -d '\r' | tee evidence/profiles.txt
+          if ! awk -F'"' -v name="$PROFILE" '/^[[:space:]]*id:/ && $2==name {ok=1} END {exit !ok}' evidence/profiles.txt; then
+            echo "Unavailable AVD profile: $PROFILE. Select a listed profile."
+            exit 1
+          fi
+          echo "Selected AVD profile: $PROFILE" | tee -a evidence/result.txt
           timeout 45 avdmanager create avd --force --name SelfArkTest --path "$ANDROID_AVD_HOME/SelfArkTest.avd" --package "$image" --device "$PROFILE" <<< no | tee evidence/avd-create.txt
           test -s "$ANDROID_AVD_HOME/SelfArkTest.ini" || { echo "Missing AVD registry file"; ls -la "$ANDROID_AVD_HOME"; exit 1; }
           test -s "$ANDROID_AVD_HOME/SelfArkTest.avd/config.ini" || { echo "Missing AVD configuration"; exit 1; }
@@ -114,7 +120,7 @@ jobs:
           else
             timeout -k 5 100 bash android/build.sh
             timeout 25 bash android/check.sh
-            cp SelfArk-0.3.2-compat-test.apk test.apk
+            cp SelfArk-0.3.3-test.apk test.apk
             sha256sum test.apk > evidence/apk-checksum.txt
           fi
       - name: Boot, install, exercise both April views and relaunch
