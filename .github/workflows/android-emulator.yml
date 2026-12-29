@@ -4,8 +4,8 @@ on:
     inputs:
       build:
         type: choice
-        description: Candidate requires the compatibility source on the selected ref
-        options: [release, candidate]
+        description: release checks 0.3.1, candidate builds selected source, exact040 checks the signed 0.4.0 asset
+        options: [release, candidate, exact040]
         default: release
       api:
         type: choice
@@ -28,6 +28,7 @@ jobs:
       PROFILE: ${{ inputs.profile }}
       BUILD: ${{ inputs.build }}
       ANDROID_SERIAL: emulator-5554
+      EXACT_SHA256: d5767b4d089882d1c0c0e0324a6b7a0dfd19b6f30d42084c9dd31b9faac929f8
       APK_SHA256: 4318f9b25f2a737688bdcc2a725fe429f0036ee1c5f263a6ff7a4e8e375dd8df
     steps:
       - uses: actions/checkout@v4
@@ -41,8 +42,10 @@ jobs:
           mkdir -p evidence
           echo "$BUILD $GITHUB_SHA API $API $PROFILE" | tee evidence/result.txt
           if [[ $BUILD == candidate ]]; then
-            grep -q 'package="app.selfark.restoretest"' android/AndroidManifest.xml
-            echo 'PACKAGE=app.selfark.restoretest' >> "$GITHUB_ENV"
+            grep -q 'package="app.selfark.profiles"' android/AndroidManifest.xml
+            echo 'PACKAGE=app.selfark.profiles' >> "$GITHUB_ENV"
+          elif [[ $BUILD == exact040 ]]; then
+            echo 'PACKAGE=app.selfark.profiles' >> "$GITHUB_ENV"
           else
             (( API >= 35 )) || { echo "Release requires API 35+"; exit 1; }
             echo 'PACKAGE=app.selfark.en' >> "$GITHUB_ENV"
@@ -117,14 +120,17 @@ jobs:
           if [[ $BUILD == release ]]; then
             curl -fLsS --max-time 60 --retry 1 -o test.apk https://github.com/GoodWhite1234/SelfArk/releases/download/v0.3.1-test/SelfArk-0.3.1-test.apk
             echo "$APK_SHA256  test.apk" | sha256sum -c | tee evidence/apk-checksum.txt
+          elif [[ $BUILD == exact040 ]]; then
+            curl -fLsS --max-time 60 --retry 1 -o test.apk https://github.com/GoodWhite1234/SelfArk/releases/download/v0.4.0-test/SelfArk-0.4.0-test.apk
+            echo "$EXACT_SHA256  test.apk" | sha256sum -c | tee evidence/apk-checksum.txt
           else
             timeout -k 5 100 bash android/build.sh
             timeout 25 bash android/check.sh
-            cp SelfArk-0.3.3-test.apk test.apk
+            cp SelfArk-0.4.0-test.apk test.apk
             sha256sum test.apk > evidence/apk-checksum.txt
           fi
       - name: Boot, install, exercise both April views and relaunch
-        timeout-minutes: 10
+        timeout-minutes: 13
         shell: bash
         run: |
           set -euo pipefail
@@ -159,7 +165,7 @@ jobs:
           timeout -k 5 60 adb -s "$ANDROID_SERIAL" install test.apk | tee evidence/install.txt
           grep -q Success evidence/install.txt
           timeout -k 3 30 adb -s "$ANDROID_SERIAL" shell am start -W -n "$PACKAGE/selfark.Main" | tee evidence/launch.txt
-          timeout -k 3 175 python3 - <<'PY' | tee evidence/ui.txt
+          timeout -k 3 290 python3 - <<'PY' | tee evidence/ui.txt
           import os, subprocess, time, re, xml.etree.ElementTree as ET, pathlib
           package=os.environ['PACKAGE']
           out=pathlib.Path('evidence')
@@ -194,7 +200,7 @@ jobs:
                       time.sleep(1)
                       continue
                   for n in ns:
-                      if text in n.get('text','') and n.get('clickable')=='true':
+                      if text.lower() in n.get('text','').lower() and n.get('clickable')=='true':
                           nums=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
                           if len(nums)==4 and nums[2]>nums[0] and nums[3]>nums[1]:
                               adb('shell','input','tap',str((nums[0]+nums[2])//2),str((nums[1]+nums[3])//2))
@@ -219,6 +225,25 @@ jobs:
           adb('shell','am','force-stop',package)
           adb('shell','am','start','-W','-n',package+'/selfark.Main')
           check('14-relaunch','SelfArk','Capture a conversation')
+          if package=='app.selfark.profiles':
+              click('15-profiles','AI profiles')
+              click('16-examples','Try two fictional profiles')
+              click('17-restore','Restore examples')
+              click('18-nova','Nova')
+              check('19-speakers','I prefer maps','I explain one step')
+              click('20-select','I prefer maps')
+              click('21-authorize','Authorize checked notes')
+              check('22-preview','Selected memories','I prefer maps')
+              text=' '.join(n.get('text','') for n in nodes('23-isolation'))
+              assert 'I teach rhythm' not in text and 'I explain one step' not in text
+              click('24-revoke','Revoke and return')
+              adb('shell','am','force-stop',package)
+              adb('shell','am','start','-W','-n',package+'/selfark.Main')
+              click('25-profiles','AI profiles')
+              click('26-sol','Sol')
+              check('27-persisted','I teach rhythm')
+              assert 'I prefer maps' not in ' '.join(n.get('text','') for n in nodes('28-sol'))
+              print('PASS example restore, two speakers, selected preview and second profile after restart')
           print('PASS install, launch, fictional dual-time demo, force-stop and relaunch')
           PY
           echo "PASS: $BUILD APK install, launch, dual-time demo, relaunch" | tee -a evidence/result.txt
