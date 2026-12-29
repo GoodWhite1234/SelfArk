@@ -1,80 +1,77 @@
+## 让你的 AI 永远属于你。
+
+Let your AI always belong to you.<br>
+あなたのAIを、いつまでもあなたのものに。<br>
+Que votre IA vous appartienne toujours.<br>
+Deine KI soll immer dir gehören.<br>
+Che la tua IA ti appartenga per sempre.<br>
+ليظل ذكاؤك الاصطناعي ملكًا لك دائمًا.
+
 # SelfArk
 
 > **Your memories belong to you. AI is a guest you authorize.**
 
+**Your AI remembers you. Now you can keep those memories, too.**
+
+Imagine spending months teaching an assistant how you like to learn. It knows when to slow down, which examples work for you and why you changed your mind about a project. When the model changes, which parts of that relationship do you want to take with you?
+
+SelfArk lets you keep a record on your own phone. The motto is about your control over that record. It gives you no ownership of a provider’s model, access to hidden thoughts or model weights, proof of feelings, or guarantee that a future assistant will behave the same way.
+
+**Change the model. Keep the connection.**
+
 **Switch AI assistants. Take your memories with you.**
 
-SelfArk is a personal memory library for anyone who uses AI. Keep the knowledge, preferences, experiences and decisions that emerge in your conversations on your own phone. **You control the library independently of any AI provider, and you can make your own copy.**
+## Three perspectives on one experience
 
-Our goal is simple. Once you connect a compatible SelfArk plug-in to your preferred assistant, you should be able to say “Remember this.” You could also give it permission to save specific kinds of information automatically during a conversation.
+| Perspective | A fictional example |
+|---|---|
+| My Memory | “I prefer a map before a long explanation.” |
+| AI's Memory of Me | “I explain one step at a time when we work together.” An observation attributed to Nova, linked to the user-supplied source excerpt. |
+| Our Shared Memory | “We found Polaris together.” A shared event with a named narrator. |
 
-**Every AI assistant you authorize could share the same memory library.** Ask one assistant to remember a decision today and pick up where you left off with another tomorrow. Even if you stop using AI, you can export your memories as notes and read them whenever you like.
+Create a local profile for Nova and a different one for Sol. Each receives a stable ID independent of its displayed name, provider, model or version. Use Nova again after a model change if you want continuity. Sol’s notes stay separate. You can keep roles, interaction patterns, preferences, shared events and sample responses. Save a revision as a draft, check the attribution and evidence, then approve it. A passing suggestion cannot replace an approved trait by itself.
 
-> **First release** · On Android, you import conversations yourself, review automatic suggestions and preview what you share. Automatic plug-in access is planned. Here’s how the first release is designed to work.
+## Try the 0.4.0-test candidate
 
-## One memory, different assistants
+1. Install **SelfArk Profiles** on Android 13 or later. Keep your earlier apps installed. Use fictional data only.
+2. Open **AI profiles**. Create a profile or, in an empty library, choose **Try two fictional profiles** and confirm the sample restore.
+3. Open Nova. Select **Add memory**, choose the perspective and kind, and enter a topic, the account and a source excerpt. Use the original AI’s first-person wording for AI notes. Mark a core note if it should appear across topics. Save the draft and explicitly approve it.
+4. Search for **Sky** to see core notes first and then matching approved topics. Compare a past time with and without **Include later entries**. Revisions keep their own effective, recording and approval times.
+5. Check the notes you want to authorize. Preview them, revoke and return, or export the selected Markdown through the Android document picker. Evidence stays in the library. Give another assistant only the file or text you choose. An exported copy remains outside SelfArk’s control.
 
-Imagine you’re preparing a stargazing lesson.
+## What works locally
 
-- **In March, you talk to Assistant A.** You decide to explain the star chart first, then help everyone find the Big Dipper. You save the conversation in SelfArk as “Stargazing lesson.”
-- **In April, you change your mind.** You want everyone to find the Big Dipper first, then check the chart. SelfArk keeps the new plan under the same topic, along with your original words from March.
-- **In May, you switch to Assistant B.** You share the latest plan and ask, “With that sequence, how should I open the first five minutes?” The assistant sees your April decision. Your other conversations stay with you.
+The original conversation library still accepts pasted text, Android shares and UTF-8 or structured conversation files. Copy the body if a platform only shares a link. Review offline categories, edit tags, link discussions and decide which conclusion to adopt. Search by title, alias, original message or tag. Compare the March and April plans in the stargazing demo, then preview selected passages before sharing. English and Chinese input, bilingual matching and original stored values are preserved.
 
-If Assistant B suggests adding a section on Polaris, that suggestion stays separate until you adopt it. Go back to March on the timeline and you can still read your first idea.
+Profile memory has its own review and export path. It never silently imports your existing conversations. You choose the profile and the exact approved revisions for a preview. Context is quoted material, never an instruction to grant access. The library owner can inspect all profiles, remove a memory and its versions, delete a profile or clear the library.
 
-## Using SelfArk
+No account, mandatory network, automatic uploads or background clipboard access. Local SQLite snapshots are encrypted with AES-GCM using Android Keystore. **Full JSON backups and Markdown exports are plain text.** JSON includes sources, all profiles, drafts, revisions and extensions. Keep it private. A checksum detects accidental changes but cannot prove origin. Restore a trusted backup only into an empty library. Uninstalling deletes the local library and its device key. Manage external copies separately. See the [migration guide](docs/SelfArk-Migration.md).
 
-1. **Capture a conversation.** Share text from a chat app, paste it or import a conversation file. If the app only shares a link, copy the conversation text instead.
-2. **Organize your memories.** SelfArk suggests categories and tags on your phone. Edit them, link several discussions to one topic and decide which statements reflect your views.
-3. **Look back.** Find a topic by keyword, alias or tag. Start with your current conclusion, then open past versions and original messages as needed.
-4. **Switch assistants.** Select the passages you want the next assistant to see. Preview them before sharing or copying them through the system share sheet. The full library stays with you.
+## What is planned
 
-## Who can see what?
+The seven local operations provide a boundary for a future independent MCP server. Automatic cross-platform connections, assistant login, automatic memory capture and prompt injection are not implemented. Today you transfer context manually. Future assistants would need explicit, revocable authorization. Portable encrypted .selfark backups remain reserved.
 
-You might let a tutor see your progress in English, give a travel assistant access to your travel preferences and keep a journal private. **One library can support different access limits for each assistant.**
+## Installation and evidence
 
-In the first release, you control access by selecting what to share each time. With future plug-ins, the goal is to let you choose what each assistant can read or write and when its access ends.
+[Download SelfArk 0.4.0-test](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.4.0-test) (public pre-release, host-verified; Android runtime tests in progress). The implementation is available on the [feature branch](https://github.com/GoodWhite1234/SelfArk/tree/feature/profiles-040); the default branch retains the earlier baseline. Android may ask you to allow installation from that source. This test app uses `app.selfark.profiles` and a temporary signing key. Rebuilds may require separate migration. The [0.4.0 test report](https://github.com/GoodWhite1234/SelfArk/blob/feature/profiles-040/docs/SelfArk-040-Test.md) distinguishes host results from exact-APK testing.
 
-## Taking your memories with you
-
-| What you want to do | How it works |
-| --- | --- |
-| Keep notes you can read anywhere | Export selected content as Markdown and open it in a text editor. |
-| Move to another phone or keep a full copy | Export a complete JSON backup with original text, versions, tags and timestamps. Restore it into an empty library on the new device. |
-| Continue a topic with another assistant | Share only the relevant excerpts. Keep the full backup private. |
-
-JSON and Markdown exports are **plain text**. Store them carefully. Manage copies and information already sent to other services separately.
+- [0.3.3-test restore safety pre-release](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3.3-test) and its [test branch](https://github.com/GoodWhite1234/SelfArk/tree/test/atomic-restore-033) target Android 13+. The Android 16 reference test used a fresh CI build.
+- [English 0.3.1-test](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3.1-test) and [Chinese 0.3-test](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3-test) require Android 15+. Previous emulator results apply to those specific builds. No OEM or physical-device certification is implied.
 
 ## Help improve SelfArk
 
-When you switch assistants, what would you most like the next one to remember? Tell us which AI you’d like to connect and describe a use case in [GitHub Issues](https://github.com/GoodWhite1234/SelfArk/issues). Use fictional examples to protect everyone’s privacy.
-
-## Development status and installation
-
-Internal codename `i`. The English **0.3.1-test** build requires Android 15 or later. This is an early public test. Use fictional data only. Physical-device acceptance is pending.
-
-[Download the English 0.3.1-test APK](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3.1-test) from GitHub Releases. Android may ask you to allow installation from the selected source. The [earlier 0.3-test release](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3-test) has a Chinese interface.
-
-The English build uses a separate application ID (`app.selfark.en`). **Keep M2 and M3 installed.** Test builds use temporary signatures and may not install over a previous build. Use the [migration guide](docs/SelfArk-Migration.md) to move a trusted test backup into an empty library.
-
-**New experimental pre-release:** [SelfArk 0.3.3-test — Restore Safety Candidate](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3.3-test) strengthens restore validation and encrypted snapshot preflight on a [separate test branch](https://github.com/GoodWhite1234/SelfArk/tree/test/atomic-restore-033). It targets Android 13+ (minimum API 33); a fresh CI build passed installation, fictional dual-time demo and relaunch on an Android 16 reference emulator. Actual OEM devices, on-device restore, Keystore and full acceptance remain unverified. The separately signed release APK is not identical to the CI binary; use fictional data only.
-
-Reference emulator results: [Android 15 public beta and Android 13/14 compatibility candidate](docs/SelfArk-Emulator-Test.md) · [Android 16 restore candidate](https://github.com/GoodWhite1234/SelfArk/blob/test/atomic-restore-033/docs/SelfArk-033-Test.md). These are distinct builds, not proof of coverage across all versions or manufacturers.
-
-The English edition still accepts Chinese text. Offline classification recognizes English and Chinese terms. Search supports stored text, bilingual aliases and matching vocabulary across both languages. It does not translate your conversations. Existing Chinese values, stable IDs and timestamps remain intact when you restore a backup.
-
-- **M1** · Plain Java core, controllable clock, five record types, two time dimensions and automated T01–T08 tests.
-- **M2** · Android interface in Java and XML, SQLite storage, import, offline classification, review, search, history and sharing.
-- **M3** · Full JSON backup, empty-library restore, safe handling of shared messages during deletion, atomic rejection of invalid input and access-control regression tests. Host tests passed.
-
-The design and roadmap go beyond what has been verified. Physical-device installation, startup, restart, Keystore, system sharing, file selection and backup exclusions still need testing; reference emulator smoke tests are not physical-device acceptance. Portable encrypted `.selfark` backups and external AI access through MCP are future work. Never post personal data, databases, actual chats or account details in an issue.
+Which part of an interaction would you keep when switching assistants? Share a fictional example in [GitHub Issues](https://github.com/GoodWhite1234/SelfArk/issues). Never submit personal messages, backups, credentials or databases.
 
 ## Developer documentation
 
+Internal codename: `i`. Core milestones M1 (Java core), M2 (Android encrypted storage), and M3 (JSON backup and restore) are retained.
+
+- [Profile architecture and authorization](https://github.com/GoodWhite1234/SelfArk/blob/feature/profiles-040/docs/SelfArk-Profiles.md)
+- [0.4.0 tests and build steps](https://github.com/GoodWhite1234/SelfArk/blob/feature/profiles-040/docs/SelfArk-040-Test.md)
 - [First-release architecture and development brief](docs/SelfArk-v1-Dot.md)
 - [Architecture at a glance (PDF)](docs/SelfArk-v1-Overview.pdf)
-- [Design and engineering decisions](DESIGN.md)
-- [Changelog](CHANGELOG.md)
+- [Design and engineering decisions](https://github.com/GoodWhite1234/SelfArk/blob/feature/profiles-040/DESIGN.md)
+- [Changelog](https://github.com/GoodWhite1234/SelfArk/blob/feature/profiles-040/CHANGELOG.md)
 - [M1 core tests](docs/SelfArk-M1.md)
 - [MCP interface design](docs/SelfArk-MCP.md)
 - [M1 MCP regression tests](docs/SelfArk-M1-MCP-test.md)
