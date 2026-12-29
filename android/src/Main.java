@@ -7,7 +7,7 @@ import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import android.text.InputType;
-import app.selfark.compat.R;
+import app.selfark.restoretest.R;
 import java.time.*;
 import java.util.*;
 import java.util.function.*;
@@ -324,14 +324,21 @@ public final class Main extends Activity {
             if(raw.length>limit) { notice("This test build restores files up to 8 MiB."); return; }
             json=StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(raw)).toString();
         }
-        boolean legacy=!((Map<?,?>)Json.parse(json)).containsKey("sha256");
+        final Ark.RestorePlan plan;
+        try { plan=Ark.inspectBackup(json); }
+        catch(RuntimeException invalid) {
+            notice("Invalid backup or checksum. Your library is unchanged.");
+            return;
+        }
+        boolean legacy=plan.legacy();
         String warning=legacy?"No checksum. Continue only if this is your own original M2 backup. "
             :"A checksum detects accidental damage but cannot verify the source. Only restore your own trusted backups. ";
         new AlertDialog.Builder(this).setTitle(legacy?"Restore legacy JSON":"Restore JSON to an empty library")
-            .setMessage(warning+"IDs, timestamps and unknown extensions will be preserved. If validation fails, nothing will be saved.")
+            .setMessage(warning+"\nMemories: "+plan.objectCount()+" · Messages: "+plan.sourceCount()
+                +"\nIDs, times and extensions will be preserved. Restore requires an empty library.")
             .setNegativeButton("Cancel",null)
-            .setPositiveButton(legacy?"Confirm legacy restore":"Verify and restore",(d,w)->guard(()->{
-                mutate(db->db.restore(json,legacy)); manage(); notice("Restore complete");
+            .setPositiveButton(legacy?"Confirm legacy restore":"Restore verified data",(d,w)->guard(()->{
+                mutate(db->db.applyBackup(plan,legacy)); manage(); notice("Restore complete");
             })).show();
     }
     private void manage() {

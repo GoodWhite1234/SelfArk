@@ -54,7 +54,8 @@ final class Vault extends SQLiteOpenHelper {
             Ark a=load(db);
             if(mutation!=null) {
                 mutation.accept(a);
-                byte[] encrypted=Seal.encrypt(key(true),a.archive());
+                String snapshot=a.checkedSnapshot();
+                byte[] encrypted=Seal.encrypt(key(true),snapshot);
                 db.execSQL("DELETE FROM vault");
                 int size=128*1024;
                 for(int i=0;i<encrypted.length;i+=size)
