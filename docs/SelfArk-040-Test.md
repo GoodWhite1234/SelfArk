@@ -55,10 +55,25 @@ The first profile test compilation used an unqualified inner Grant type. Qualify
 
 ProfileTest uses the Android sample generator and restore plan, duplicate display names, different profile IDs, two narrators, all three categories, manual approval, attempted unauthorized mutations, selection mixing, explicit revocation, instruction-like text, past approval boundaries, corrupt and canceled restore, backup equivalence, encrypted reopen and deletion. The original seven-tool suite and legacy M2 migration also ran. Host tests do not exercise Android Keystore or the system document picker.
 
-## Pending runtime evidence
+## Runtime test procedure
 
 Workflow YAML, Bash and embedded Python syntax were checked locally. The exact040 dispatch downloads the asset from the v0.4.0-test release path and stops on a SHA-256 mismatch. The asset must exist at that path first. Use API 36 and pixel_7, then API 33 and pixel_7. The candidate dispatch builds fresh source, so its results must be labeled separately. The release dispatch still checks the historic 0.3.1 English APK.
 
 The smoke path boots a clean emulator, verifies the API, installs, checks the two stargazing time views and relaunches. For 0.4 it then restores the two fictional profiles into an empty library, checks both voices in Nova, selects one note, verifies the preview excludes other content, revokes, force-stops and opens Sol after relaunch. Additional device checks should cover manual entry, revision and approval, topic search, T/K, document picker cancellation, JSON restore, Markdown export, revocation, deletion and restart.
 
-No GitHub Actions run or Android installation was performed for this artifact in the development environment. No KVM, adb, emulator or authenticated GitHub CLI was available. Android 13 and 16 runtime, device storage, external file round trips, real devices and OEM behavior are unverified. No automatic platform connection is implemented. Use synthetic data only.
+No Android installation was performed in the local development environment; the following GitHub-hosted results were verified after publication.
+
+## Actual exact-APK reference emulator results
+
+Both GitHub Actions runs tested published release **v0.4.0-test** at commit `8a5dbeb80df8cf9572c4eeba54c5e00631e1093f`. Both used the `exact040` path with the SHA-256 above; the verification step logged `test.apk: OK`. No APK was rebuilt or re-signed. Pixel 7 was the configured virtual hardware profile; the actual ADB model was Google `sdk_gphone64_x86_64`, x86_64, 1080 × 2400, density 420.
+
+| Reference platform | Security patch | Cold launch TotalTime / WaitTime | Job duration | Result |
+|---|---|---|---|---|
+| Android 16, API 36 | 2025-07-05 | 4302 / 4303 ms | 3m 31s | [PASS, run 9](https://github.com/GoodWhite1234/SelfArk/actions/runs/52639937753/job/162898954848) |
+| Android 13, API 33 | 2024-03-01 | 2566 / 2883 ms | 3m 54s | [PASS, run 10](https://github.com/GoodWhite1234/SelfArk/actions/runs/52639966089/job/162899048792) |
+
+Device fingerprints:
+- API 36: `google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys`
+- API 33: `google/sdk_gphone64_x86_64/emu64x:13/TE1A.240213.009/12342917:userdebug/dev-keys`
+
+Both runs logged successful ADB install, home screen, fictional demo, both April time views, force-stop/relaunch, example restore of two fictional profiles, two speakers, selected-note preview, and second profile persisted after restart. They logged `PASS: exact040 APK install, launch, dual-time demo, relaunch`. The test source and APK digest were independently matched to the published artifacts. These are smoke tests of Google reference AVDs, not OEM firmware or physical-device certification. Manual entry/revision and all topic/history edge cases, Android external JSON/Markdown document-picker round trips, full device reboot, physical devices and OEM behavior remain unverified. No automatic platform connection is implemented. Use synthetic data only.
