@@ -7,7 +7,7 @@ import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import android.text.InputType;
-import app.selfark.restoretest.R;
+import app.selfark.profiles.R;
 import java.time.*;
 import java.util.*;
 import java.util.function.*;
@@ -100,11 +100,131 @@ public final class Main extends Activity {
     private boolean atHome;
     private Instant now() { return sample==null ? Instant.now() : sample.now; }
     private void today() { t=k=now(); history=false; }
-    private void useLocal() { sample=null; ark=local; zone=ZoneId.systemDefault(); today(); }
+    private void useLocal() { revokeContext(); sample=null; ark=local; zone=ZoneId.systemDefault(); today(); }
+    private Profiles.Grant grant;
+    private String grantProfile;
+    private void revokeContext() {
+        if(grant!=null) {
+            local.profiles().revoke();
+            grant=null; grantProfile=null; export=null;
+        }
+    }
+    private void profileList() {
+        revokeContext();
+        screen("AI profiles");
+        line("Choose a profile. Changing an AI service does not change the ID. No account is connected.",16);
+        EditText name=field("Profile name","");
+        button("Create profile",()->{
+            String[] created=new String[1];
+            mutate(db->created[0]=db.profiles().create(val(name)));
+            profilePage(created[0],"");
+        });
+        if(ark.empty()) button("Try two fictional profiles",()->{
+            Ark.RestorePlan demo=Profiles.example();
+            new AlertDialog.Builder(this).setTitle("Restore fictional profiles?")
+                .setMessage("Save Nova and Sol in this empty test library with four approved fictional notes. Clear these examples before restoring another backup.")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Restore examples",(d,w)->guard(()->{
+                    mutate(db->db.applyBackup(demo,false)); profileList();
+                })).show();
+        });
+        for(Profiles.Profile p:ark.profiles().list())
+            button(p.name()+" · "+p.id().substring(0,8),()->profilePage(p.id(),""));
+    }
+    private void profilePage(String id,String topic) {
+        revokeContext();
+        Profiles repo=ark.profiles();
+        Profiles.Profile profile=repo.profile(id);
+        screen(profile.name());
+        line("Profile "+id,13);
+        line((history?"Read only":"Today")+" · T "+stamp(t)+" · K "+stamp(k),14);
+        if(history) button("Today",()->{ today(); profilePage(id,topic); });
+        else button("Add memory",()->draftPage(id,null));
+        EditText at=field("Recall local time, e.g. 2026-12-28T09:00","");
+        CheckBox hindsight=tick("Include later entries",false);
+        button("Recall at time",()->{
+            Instant x=Objects.requireNonNull(effective(val(at))), current=now();
+            if(x.isAfter(current)) throw new IllegalArgumentException();
+            t=x; k=hindsight.isChecked()?current:t; history=true; profilePage(id,topic);
+        });
+        line("Approved context",20);
+        line("Core notes appear first. Select only what you want to export.",14);
+        EditText query=field("Topic (blank for core only)",topic);
+        button("Find core and topic",()->profilePage(id,val(query)));
+        Map<String,CheckBox> choices=new LinkedHashMap<>();
+        for(Profiles.Entry e:repo.current(id,t,k,topic))
+            choices.put(e.revision(),tick((e.core()?"Core · ":"")+e.category()+" · "+e.author()+" · "+e.topic()+"\n"+e.text(),false));
+        if(!choices.isEmpty()) button("Authorize checked notes for preview",()->{
+            Set<String> selected=new HashSet<>();
+            choices.forEach((key,b)->{if(b.isChecked()) selected.add(key);});
+            grant=repo.authorize(id,t,k,topic,selected);
+            grantProfile=id;
+            screen("Authorized context");
+            line("Only the checked notes are included. Evidence stays in the library. Nothing is sent automatically.",15);
+            line(grant.preview(id),16);
+            button("Revoke and return",()->profilePage(id,topic));
+            button("Export selected Markdown",()->saveFile(grant.preview(id),"md"));
+        });
+        line("Review and version history",20);
+        List<Profiles.Entry> entries=new ArrayList<>(repo.history(id,t,k));
+        Collections.reverse(entries);
+        for(Profiles.Entry e:entries) {
+            line(e.category()+" · "+e.kind()+" · "+e.topic(),17);
+            line("By "+(e.author()==Profiles.Speaker.AI?profile.name()+" (AI)":"me")
+                +" · "+(e.approved()==null?"Draft":"Approved "+stamp(e.approved()))
+                +"\nMemory "+e.id().substring(0,8)+" · Revision "+e.revision().substring(0,8)
+                +"\nEffective "+stamp(e.effective())+" · Recorded "+stamp(e.written())
+                +"\n"+e.text()+"\nSource: "+e.evidence(),15);
+            if(history) continue;
+            if(e.approved()==null) button("Approve this version",()->{
+                mutate(db->db.profiles().approve(id,e.revision())); profilePage(id,topic);
+            });
+            button("Edit as new draft",()->draftPage(id,e));
+            button("Delete memory and all revisions",()->confirmProfileDelete(id,e));
+        }
+        if(!history) button("Delete this profile",()->confirmProfileDelete(id,null));
+    }
+    private void confirmProfileDelete(String id,Profiles.Entry entry) {
+        new AlertDialog.Builder(this).setTitle(entry==null?"Delete this profile and all its memories?":"Delete all versions of this memory?")
+            .setMessage("This cannot be undone. Existing exports and copies are unaffected.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Delete",(dialog,which)->guard(()->{
+                mutate(db->{ if(entry==null) db.profiles().remove(id); else db.profiles().delete(id,entry.revision()); });
+                if(entry==null) profileList(); else profilePage(id,"");
+            })).show();
+    }
+    private void draftPage(String id,Profiles.Entry old) {
+        screen("Draft · "+ark.profiles().profile(id).name());
+        line("Record your own view, an attributed AI observation in its own words, or a shared event. Include the source and speaker. Use fictional data only.",16);
+        Spinner category=choices(Arrays.stream(Profiles.Category.values()).map(Object::toString).collect(Collectors.toList()));
+        Spinner kind=choices(Arrays.stream(Profiles.Kind.values()).map(Object::toString).collect(Collectors.toList()));
+        line("My Memory uses your voice. AI notes use this profile’s voice. For shared events, choose the speaker below.",14);
+        Spinner speaker=choices(List.of("Shared event narrated by me","Shared event narrated by the AI"));
+        if(old!=null) {
+            category.setSelection(old.category().ordinal()); category.setEnabled(false);
+            kind.setSelection(old.kind().ordinal()); kind.setEnabled(false);
+            speaker.setSelection(old.author().ordinal());
+        }
+        EditText topic=field("Topic",old==null?"":old.topic());
+        EditText body=field("First-person account or event",old==null?"":old.text());
+        EditText proof=field("Source and original excerpt",old==null?"":old.evidence());
+        EditText when=field("Effective local time (blank for now)","");
+        CheckBox core=tick("Core memory · include across topics after approval",old!=null&&old.core());
+        button("Save draft",()->{
+            Profiles.Category c=Profiles.Category.values()[category.getSelectedItemPosition()];
+            Profiles.Speaker who=c==Profiles.Category.SHARED?Profiles.Speaker.values()[speaker.getSelectedItemPosition()]:
+                c==Profiles.Category.AI?Profiles.Speaker.AI:Profiles.Speaker.USER;
+            mutate(db->db.profiles().draft(id,old==null?null:old.revision(),c,
+                Profiles.Kind.values()[kind.getSelectedItemPosition()],who,val(topic),val(body),val(proof),
+                core.isChecked(),effective(val(when))));
+            profilePage(id,"");
+        });
+    }
     private void home() {
+        revokeContext();
         if(local==null) return;
         today(); screen("SelfArk"); atHome=true;
         line("Keep your conversations here. See how your thinking changed over time.",17);
+        if(sample==null) button("AI profiles",this::profileList);
         if(sample==null) button("01   Capture a conversation",()->collect(""));
         button("02   Find memories",()->search(""));
         button("03   Timeline",this::timeline);
@@ -117,7 +237,7 @@ public final class Main extends Activity {
     }
     private void mutate(Consumer<Ark> op) {
         if(sample!=null || history) throw new SecurityException();
-        try { local=vault.run(op); ark=local; today(); }
+        try { revokeContext(); local=vault.run(op); ark=local; today(); }
         catch(Exception e) { notice("Not saved. Check for duplicates, conflicts or storage issues."); throw new IllegalStateException(); }
     }
     private void collect(String pasted) {
@@ -334,7 +454,7 @@ public final class Main extends Activity {
         String warning=legacy?"No checksum. Continue only if this is your own original M2 backup. "
             :"A checksum detects accidental damage but cannot verify the source. Only restore your own trusted backups. ";
         new AlertDialog.Builder(this).setTitle(legacy?"Restore legacy JSON":"Restore JSON to an empty library")
-            .setMessage(warning+"\nMemories: "+plan.objectCount()+" · Messages: "+plan.sourceCount()
+            .setMessage(warning+"\nMemories: "+plan.objectCount()+" · Messages: "+plan.sourceCount()+" · Profiles: "+plan.profileCount()
                 +"\nIDs, times and extensions will be preserved. Restore requires an empty library.")
             .setNegativeButton("Cancel",null)
             .setPositiveButton(legacy?"Confirm legacy restore":"Restore verified data",(d,w)->guard(()->{
@@ -344,6 +464,7 @@ public final class Main extends Activity {
     private void manage() {
         screen("My library");
         line("Android Keystore protects this library. Use fictional data only. JSON is plain text. Encrypted .selfark backups are not available yet.",16);
+        line("AI profiles · "+ark.profiles().list().size(),17);
         line("Memories · "+ark.ids().size()+" · Messages · "+ark.originals().size(),18);
         line("Content types\n"+String.join(" · ",KINDS),16);
         line("Topic vocabulary\n"+Arrays.stream(TERMS).map(x->x.split("[|]")[0]).collect(Collectors.joining(" · ")),16);
@@ -391,6 +512,7 @@ public final class Main extends Activity {
                     review(parse(text,"application/json".equals(getContentResolver().getType(data.getData()))));
                 }
             } else if(code==2 && pending!=null) {
+                if(grant!=null && !pending.equals(grant.preview(grantProfile))) throw new SecurityException();
                 try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")) {
                     out.write(pending.getBytes(StandardCharsets.UTF_8));
                 }
