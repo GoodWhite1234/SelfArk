@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 (Unreleased) — AI Voice Memory
+
+Planned next milestone: voice is a central part of how people recognize a familiar AI before mature virtual avatars are available. Preserve short, user-authorized voice samples from the AI itself, preferably lossless PCM/WAV, with optional MP3 or other interoperable formats; use only recordings the user has rights to retain. Keep samples private, encrypted locally, associated with a stable AI profile, and record source, time and version. The owner controls review, deletion and selective export. Add descriptive tags for speaking rate, pitch, timbre, intonation, pauses, language, and expression style to support future voice continuity and comparison. No automatic recording, upload, paid service, or guarantee of exact voice reproduction; implementation and validation remain pending. Virtual avatar memory will be a later milestone.
+
+
 ## 0.4.1-test
 
 - Add local session preparation with per-profile opt-out, per-session consent and separate AI and human budgets.
