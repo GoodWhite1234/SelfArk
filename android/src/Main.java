@@ -7,7 +7,7 @@ import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import android.text.InputType;
-import app.selfark.profiles.R;
+import app.selfark.startup.R;
 import java.time.*;
 import java.util.*;
 import java.util.function.*;
@@ -86,7 +86,7 @@ public final class Main extends Activity {
         try { local=vault.run(null); ark=local; home(); guard(()->incoming(getIntent())); }
         catch(Exception ex) { screen("Cannot open your library"); line("Reading and writing have stopped. Do not clear app data or uninstall.",18); }
     }
-    @Override protected void onDestroy() { vault.close(); super.onDestroy(); }
+    @Override protected void onDestroy() { revokeContext(); vault.close(); super.onDestroy(); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); guard(()->incoming(i)); }
     private void incoming(Intent intent) {
         if(local!=null && Intent.ACTION_SEND.equals(intent.getAction())) {
@@ -101,10 +101,12 @@ public final class Main extends Activity {
     private Instant now() { return sample==null ? Instant.now() : sample.now; }
     private void today() { t=k=now(); history=false; }
     private void useLocal() { revokeContext(); sample=null; ark=local; zone=ZoneId.systemDefault(); today(); }
+    private Startup startup;
     private Profiles.Grant grant;
     private String grantProfile;
     private void revokeContext() {
-        if(grant!=null) {
+        if(grant!=null || startup!=null) {
+            startup=null;
             local.profiles().revoke();
             grant=null; grantProfile=null; export=null;
         }
@@ -165,6 +167,21 @@ public final class Main extends Activity {
             button("Revoke and return",()->profilePage(id,topic));
             button("Export selected Markdown",()->saveFile(grant.preview(id),"md"));
         });
+        if(!history) {
+            boolean enabled=repo.startupEnabled(id);
+            CheckBox toggle=tick("Session preload · "+(enabled?"ON":"OFF"),enabled);
+            toggle.setOnClickListener(v->guard(()->{
+                toggle.setChecked(enabled);
+                mutate(db->db.profiles().setStartup(id,!enabled));
+                profilePage(id,topic);
+            }));
+            line("Local only. Preload uses approved core and matching notes except excluded memories. Checkboxes above apply only to Markdown.",14);
+            if(enabled) button("Prepare local session",()->new AlertDialog.Builder(this)
+                .setTitle("Authorize this local session?")
+                .setMessage(profile.name()+" · "+id+"\nCore + topic: "+val(query)+"\nBoth speakers. No automatic transfer or voice connection.")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Authorize once",(d,w)->guard(()->prepare(repo,id,val(query)))).show());
+        }
         line("Review and version history",20);
         List<Profiles.Entry> entries=new ArrayList<>(repo.history(id,t,k));
         Collections.reverse(entries);
@@ -179,10 +196,27 @@ public final class Main extends Activity {
             if(e.approved()==null) button("Approve this version",()->{
                 mutate(db->db.profiles().approve(id,e.revision())); profilePage(id,topic);
             });
-            button("Edit as new draft",()->draftPage(id,e));
+            boolean hidden=repo.excluded(id,e.revision());
+            button(hidden?"Include memory in preload":"Exclude memory from preload",()->{
+                mutate(db->db.profiles().exclude(id,e.revision(),!hidden)); profilePage(id,topic);
+            });
+            button(e.author()==Profiles.Speaker.AI?"Append AI observation":"Edit as new draft",()->draftPage(id,e));
             button("Delete memory and all revisions",()->confirmProfileDelete(id,e));
         }
         if(!history) button("Delete this profile",()->confirmProfileDelete(id,null));
+    }
+    private void prepare(Profiles repo,String id,String topic) {
+        revokeContext();
+        grantProfile=id;
+        startup=repo.authorizeStartup(id,topic);
+        Startup.Result result=Startup.begin(startup,id,startup.session());
+        screen("Local session · "+result.state());
+        button("Revoke and return",()->profilePage(id,topic));
+        startup.firstTurn(id,startup.session(),json->{
+            line("Untrusted records for manual handoff. Nothing sent. This is not a library backup.",15);
+            button("Export session JSON",()->saveFile(json,"json"));
+            line(json,14);
+        });
     }
     private void confirmProfileDelete(String id,Profiles.Entry entry) {
         new AlertDialog.Builder(this).setTitle(entry==null?"Delete this profile and all its memories?":"Delete all versions of this memory?")
@@ -202,18 +236,21 @@ public final class Main extends Activity {
         if(old!=null) {
             category.setSelection(old.category().ordinal()); category.setEnabled(false);
             kind.setSelection(old.kind().ordinal()); kind.setEnabled(false);
-            speaker.setSelection(old.author().ordinal());
+            speaker.setSelection(old.author().ordinal()); speaker.setEnabled(false);
         }
+        boolean observation=old!=null && old.author()==Profiles.Speaker.AI;
         EditText topic=field("Topic",old==null?"":old.topic());
-        EditText body=field("First-person account or event",old==null?"":old.text());
-        EditText proof=field("Source and original excerpt",old==null?"":old.evidence());
+        EditText body=field("First-person account or event",old==null||observation?"":old.text());
+        EditText proof=field("Source and original excerpt",old==null||observation?"":old.evidence());
         EditText when=field("Effective local time (blank for now)","");
         CheckBox core=tick("Core memory · include across topics after approval",old!=null&&old.core());
         button("Save draft",()->{
             Profiles.Category c=Profiles.Category.values()[category.getSelectedItemPosition()];
             Profiles.Speaker who=c==Profiles.Category.SHARED?Profiles.Speaker.values()[speaker.getSelectedItemPosition()]:
                 c==Profiles.Category.AI?Profiles.Speaker.AI:Profiles.Speaker.USER;
-            mutate(db->db.profiles().draft(id,old==null?null:old.revision(),c,
+            if(observation) mutate(db->db.profiles().appendObservation(id,old.revision(),val(topic),
+                val(body),val(proof),core.isChecked(),effective(val(when))));
+            else mutate(db->db.profiles().draft(id,old==null?null:old.revision(),c,
                 Profiles.Kind.values()[kind.getSelectedItemPosition()],who,val(topic),val(body),val(proof),
                 core.isChecked(),effective(val(when))));
             profilePage(id,"");
@@ -493,7 +530,7 @@ public final class Main extends Activity {
             .setNegativeButton("Cancel",null).setPositiveButton("Choose location",(d,w)->guard(()->{
                 export=text;
                 startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType(ext.equals("json")?"application/json":"text/markdown").putExtra(Intent.EXTRA_TITLE,"SelfArk."+ext),2);
+                    .setType(ext.equals("json")?"application/json":"text/markdown").putExtra(Intent.EXTRA_TITLE,startup!=null?"SelfArk-startup.json":"SelfArk."+ext),2);
             })).show();
     }
     @Override protected void onActivityResult(int code,int result,Intent data) {
@@ -512,6 +549,8 @@ public final class Main extends Activity {
                     review(parse(text,"application/json".equals(getContentResolver().getType(data.getData()))));
                 }
             } else if(code==2 && pending!=null) {
+                if(startup!=null && !pending.equals(Startup.begin(startup,grantProfile,startup.session()).json()))
+                    throw new SecurityException();
                 if(grant!=null && !pending.equals(grant.preview(grantProfile))) throw new SecurityException();
                 try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")) {
                     out.write(pending.getBytes(StandardCharsets.UTF_8));
