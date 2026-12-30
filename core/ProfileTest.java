@@ -53,7 +53,7 @@ public class ProfileTest {
         deny(()->tools.read_memory(a,new MemoryTools.At(now,now)));
         Instant march=now;
         now=now.plusSeconds(100);
-        String edit=r.draft(a,core,Category.AI,Kind.ROLE,Speaker.AI,"role","I now use models","new evidence",true,march);
+        String edit=r.appendObservation(a,core,"role","I now use models","new evidence",true,march);
         Instant pending=now;
         check(r.current(a,now,now,"").get(0).revision().equals(core),"unapproved change");
         deny(()->r.authorize(a,now,now,"",Set.of(edit)));

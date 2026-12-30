@@ -12,3 +12,4 @@ java -cp "$out" selfark.ArchiveTest
 java -cp "$out" selfark.LanguageTest
 java -cp "$out" selfark.RestoreBoundaryTest
 java -cp "$out" selfark.ProfileTest
+java -cp "$out" selfark.StartupTest
