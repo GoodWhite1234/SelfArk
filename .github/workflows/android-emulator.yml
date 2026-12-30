@@ -204,12 +204,14 @@ jobs:
                   time.sleep(1)
               raise AssertionError((label,texts,alltext))
           def click(label, text):
-              for attempt in range(8):
+              visible=[]
+              for attempt in range(12):
                   try:
                       ns=[n for n in nodes(label) if n.get('package')==package]
                   except (subprocess.SubprocessError, ET.ParseError):
                       time.sleep(1)
                       continue
+                  visible=[n.get('text','') for n in ns if n.get('text','')]
                   for n in ns:
                       if text.lower() in n.get('text','').lower() and n.get('clickable')=='true':
                           nums=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
@@ -218,8 +220,13 @@ jobs:
                               time.sleep(0.8);return
                   size=adb('shell','wm','size')
                   w,h=map(int,re.findall(r'(\d+)x(\d+)',size)[-1])
-                  adb('shell','input','swipe',str(w//2),str(h*8//10),str(w//2),str(h*2//10),'350')
-              raise AssertionError(('not found',text))
+                  # Small overlapping scrolls avoid skipping a clipped button; if
+                  # the current viewport was already below the target, scan back up.
+                  # Use a side gutter to avoid gestures on multiline edit fields.
+                  start,end=(h*7//10,h*4//10) if attempt<6 else (h*4//10,h*8//10)
+                  adb('shell','input','swipe',str(w*9//10),str(start),str(w*9//10),str(end),'500')
+                  time.sleep(0.3)
+              raise AssertionError(('not found',text,'last visible',visible))
           check('01-home','SelfArk','Capture a conversation')
           click('02-demo-button','Try the stargazing demo')
           check('03-demo','Fictional demo')
@@ -259,6 +266,7 @@ jobs:
               click('29-home','Home')
               click('30-list','AI profiles')
               click('31-nova','Nova')
+              check('31b-nova-profile','Nova','Profile')
               click('32-preload','Prepare local session')
               click('33-allow','Authorize once')
               check('34-loaded','Local session · LOADED','Export session JSON','I explain one step','I prefer maps')
