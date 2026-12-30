@@ -4,9 +4,13 @@ on:
     inputs:
       build:
         type: choice
-        description: release checks 0.3.1, candidate builds selected source, exact040 checks the signed 0.4.0 asset
-        options: [release, candidate, exact040]
+        description: release checks 0.3.1, candidate builds selected source, exact040 and exact041 check signed assets
+        options: [release, candidate, exact040, exact041]
         default: release
+      picker:
+        type: boolean
+        description: Exercise DocumentsUI backup and restore on a fresh 0.4.1 emulator
+        default: false
       api:
         type: choice
         description: Android API level (release requires 35 or newer)
@@ -28,6 +32,8 @@ jobs:
       PROFILE: ${{ inputs.profile }}
       BUILD: ${{ inputs.build }}
       ANDROID_SERIAL: emulator-5554
+      PICKER: ${{ inputs.picker }}
+      EXACT041_SHA256: fc04d26e4080f629837c3904b1606d2749c34f90e7ccc87b29b37e293aa905d9
       EXACT_SHA256: d5767b4d089882d1c0c0e0324a6b7a0dfd19b6f30d42084c9dd31b9faac929f8
       APK_SHA256: 4318f9b25f2a737688bdcc2a725fe429f0036ee1c5f263a6ff7a4e8e375dd8df
     steps:
@@ -42,8 +48,10 @@ jobs:
           mkdir -p evidence
           echo "$BUILD $GITHUB_SHA API $API $PROFILE" | tee evidence/result.txt
           if [[ $BUILD == candidate ]]; then
-            grep -q 'package="app.selfark.profiles"' android/AndroidManifest.xml
-            echo 'PACKAGE=app.selfark.profiles' >> "$GITHUB_ENV"
+            grep -q 'package="app.selfark.startup"' android/AndroidManifest.xml
+            echo 'PACKAGE=app.selfark.startup' >> "$GITHUB_ENV"
+          elif [[ $BUILD == exact041 ]]; then
+            echo 'PACKAGE=app.selfark.startup' >> "$GITHUB_ENV"
           elif [[ $BUILD == exact040 ]]; then
             echo 'PACKAGE=app.selfark.profiles' >> "$GITHUB_ENV"
           else
@@ -120,13 +128,16 @@ jobs:
           if [[ $BUILD == release ]]; then
             curl -fLsS --max-time 60 --retry 1 -o test.apk https://github.com/GoodWhite1234/SelfArk/releases/download/v0.3.1-test/SelfArk-0.3.1-test.apk
             echo "$APK_SHA256  test.apk" | sha256sum -c | tee evidence/apk-checksum.txt
+          elif [[ $BUILD == exact041 ]]; then
+            curl -fLsS --max-time 60 --retry 1 -o test.apk https://github.com/GoodWhite1234/SelfArk/releases/download/v0.4.1-test/SelfArk-0.4.1-test.apk
+            echo "$EXACT041_SHA256  test.apk" | sha256sum -c | tee evidence/apk-checksum.txt
           elif [[ $BUILD == exact040 ]]; then
             curl -fLsS --max-time 60 --retry 1 -o test.apk https://github.com/GoodWhite1234/SelfArk/releases/download/v0.4.0-test/SelfArk-0.4.0-test.apk
             echo "$EXACT_SHA256  test.apk" | sha256sum -c | tee evidence/apk-checksum.txt
           else
             timeout -k 5 100 bash android/build.sh
             timeout 25 bash android/check.sh
-            cp SelfArk-0.4.0-test.apk test.apk
+            cp SelfArk-0.4.1-test.apk test.apk
             sha256sum test.apk > evidence/apk-checksum.txt
           fi
       - name: Boot, install, exercise both April views and relaunch
@@ -165,7 +176,7 @@ jobs:
           timeout -k 5 60 adb -s "$ANDROID_SERIAL" install test.apk | tee evidence/install.txt
           grep -q Success evidence/install.txt
           timeout -k 3 30 adb -s "$ANDROID_SERIAL" shell am start -W -n "$PACKAGE/selfark.Main" | tee evidence/launch.txt
-          timeout -k 3 290 python3 - <<'PY' | tee evidence/ui.txt
+          timeout -k 3 370 python3 - <<'PY' | tee evidence/ui.txt
           import os, subprocess, time, re, xml.etree.ElementTree as ET, pathlib
           package=os.environ['PACKAGE']
           out=pathlib.Path('evidence')
@@ -225,7 +236,7 @@ jobs:
           adb('shell','am','force-stop',package)
           adb('shell','am','start','-W','-n',package+'/selfark.Main')
           check('14-relaunch','SelfArk','Capture a conversation')
-          if package=='app.selfark.profiles':
+          if package in ('app.selfark.profiles','app.selfark.startup'):
               click('15-profiles','AI profiles')
               click('16-examples','Try two fictional profiles')
               click('17-restore','Restore examples')
@@ -244,6 +255,52 @@ jobs:
               check('27-persisted','I teach rhythm')
               assert 'I prefer maps' not in ' '.join(n.get('text','') for n in nodes('28-sol'))
               print('PASS example restore, two speakers, selected preview and second profile after restart')
+          if package=='app.selfark.startup':
+              click('29-home','Home')
+              click('30-list','AI profiles')
+              click('31-nova','Nova')
+              click('32-preload','Prepare local session')
+              click('33-allow','Authorize once')
+              check('34-loaded','Local session · LOADED','Export session JSON','I explain one step','I prefer maps')
+              text=' '.join(n.get('text','') for n in nodes('35-bundle'))
+              assert 'I teach rhythm' not in text and 'Polaris' not in text
+              click('36-revoke','Revoke and return')
+              click('37-disable','Session preload · ON')
+              adb('shell','am','force-stop',package)
+              adb('shell','am','start','-W','-n',package+'/selfark.Main')
+              click('38-list','AI profiles')
+              click('39-nova','Nova')
+              click('40-enable','Session preload · OFF')
+              print('PASS local startup, isolation, revoke and persisted OFF')
+              if os.environ.get('PICKER')=='true':
+                  def document(label,title):
+                      for attempt in range(5):
+                          for n in nodes(label):
+                              if n.get('package','').endswith('.documentsui') and n.get('text','').lower()==title.lower():
+                                  x,y,r,b=map(int,re.findall(r'\d+',n.get('bounds')))
+                                  adb('shell','input','tap',str((x+r)//2),str((y+b)//2))
+                                  time.sleep(2)
+                                  return
+                          time.sleep(1)
+                      raise AssertionError(('DocumentsUI',title))
+                  click('41-home','Home')
+                  click('42-library','My library')
+                  click('43-export','Export full library')
+                  click('44-location','Choose location')
+                  document('45-save','Save')
+                  check('46-return','My library','AI profiles · 2')
+                  click('47-clear','Clear local library')
+                  click('48-confirm','Clear permanently')
+                  click('49-library','My library')
+                  click('50-restore','Restore JSON to empty')
+                  document('51-file','SelfArk.json')
+                  click('52-confirm','Restore verified data')
+                  check('53-restored','AI profiles · 2')
+                  click('54-home','Home')
+                  click('55-list','AI profiles')
+                  click('56-nova','Nova')
+                  check('57-speakers','I prefer maps','I explain one step')
+                  print('PASS fictional JSON DocumentsUI round trip')
           print('PASS install, launch, fictional dual-time demo, force-stop and relaunch')
           PY
           echo "PASS: $BUILD APK install, launch, dual-time demo, relaunch" | tee -a evidence/result.txt
