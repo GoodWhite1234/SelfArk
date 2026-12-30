@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1-test
+
+- Add local session preparation with per-profile opt-out, per-session consent and separate AI and human budgets.
+- Preserve AI wording through append-only observations. Allow approval, exclusion, manual JSON handoff and deletion.
+- Read older profile backups with default settings. Add a separate Android package and pinned emulator workflow.
+
 ## 0.4.0-test · 2026-12-30
 
 - Add independent profiles, three memory categories, attributed drafts and explicit approval.

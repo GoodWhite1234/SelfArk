@@ -1,9 +1,10 @@
-让你的 AI 永远属于你。
+## 让你的 AI 永远属于你。
 
 Let your AI always belong to you.<br>
 あなたのAIを、いつまでもあなたのものに。<br>
 Que votre IA vous appartienne toujours.<br>
 Deine KI soll immer dir gehören.<br>
+Che la tua IA ti appartenga per sempre.<br>
 ليظل ذكاؤك الاصطناعي ملكًا لك دائمًا.
 
 # SelfArk
@@ -30,9 +31,21 @@ SelfArk lets you keep a record on your own phone. The motto is about your contro
 
 Create a local profile for Nova and a different one for Sol. Each receives a stable ID independent of its displayed name, provider, model or version. Use Nova again after a model change if you want continuity. Sol’s notes stay separate. You can keep roles, interaction patterns, preferences, shared events and sample responses. Save a revision as a draft, check the attribution and evidence, then approve it. A passing suggestion cannot replace an approved trait by itself.
 
-## Try the 0.4.0-test candidate
+## Start a local conversation with a chosen profile
 
-1. Install **SelfArk Profiles** on Android 13 or later. Keep your earlier apps installed. Use fictional data only.
+**0.4.1-test** adds a local first-turn preview. Each profile starts with **Session preload · ON**. This saves a preference. Only **Authorize once** prepares a particular session. SelfArk cannot start or intercept a native ChatGPT Voice conversation. You decide whether to hand a file to an assistant before you speak.
+
+1. In **AI profiles**, open Nova. Leave the topic blank for core memories or enter **Sky** for additional context.
+2. Choose **Prepare local session** and review the profile and scope before authorizing. Startup includes eligible approved records from both speakers. The Markdown checkboxes control a separate export. Use **Exclude memory from preload** in history to keep a memory out of every startup.
+3. Inspect the local JSON. **Revoke and return** closes access. **Export session JSON** writes a plain text copy only after you choose a destination. External copies cannot be recalled. Switch preload off independently for each profile.
+
+Each speaker gets up to 4,096 UTF-8 bytes of records. Unused space stays empty. Equal space says nothing about how strongly a model responds. You can edit your settings as new versions. To correct an AI observation, append a sourced observation and approve it after review. Original words stay in history until you delete the memory. No conversations are recorded automatically.
+
+[Session architecture](docs/SelfArk-Startup.md) · [Build and verification](docs/SelfArk-041-Test.md)
+
+## Try the 0.4.1-test candidate
+
+1. Install **SelfArk Startup** (separate package `app.selfark.startup` with a temporary test signature) on Android 13 or later. Keep your earlier apps installed. Use fictional data only.
 2. Open **AI profiles**. Create a profile or, in an empty library, choose **Try two fictional profiles** and confirm the sample restore.
 3. Open Nova. Select **Add memory**, choose the perspective and kind, and enter a topic, the account and a source excerpt. Use the original AI’s first-person wording for AI notes. Mark a core note if it should appear across topics. Save the draft and explicitly approve it.
 4. Search for **Sky** to see core notes first and then matching approved topics. Compare a past time with and without **Include later entries**. Revisions keep their own effective, recording and approval times.
@@ -52,7 +65,9 @@ The seven local operations provide a boundary for a future independent MCP serve
 
 ## Installation and evidence
 
-[GitHub Releases](https://github.com/GoodWhite1234/SelfArk/releases) lists available builds. Choose **SelfArk-0.4.0-test.apk** when the pre-release is available. Android may ask you to allow installation from that source. This test app uses `app.selfark.profiles` and a temporary signing key. Rebuilds may require separate migration. The [0.4.0 test report](docs/SelfArk-040-Test.md) distinguishes host results from exact-APK testing.
+Look for `SelfArk-0.4.1-test.apk` on the [releases page](https://github.com/GoodWhite1234/SelfArk/releases). Confirm the version and checksum against the 0.4.1 report before installing. To migrate fictional data, restore a full JSON library into the empty new app. Session JSON is a limited handoff and cannot restore a library.
+
+[Download SelfArk 0.4.0-test](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.4.0-test) (public pre-release, host-verified; exact signed APK passed Android 13 and 16 reference emulator smoke tests). The implementation is available on the [feature branch](https://github.com/GoodWhite1234/SelfArk/tree/feature/profiles-040); the default branch retains the earlier baseline. Android may ask you to allow installation from that source. This test app uses `app.selfark.profiles` and a temporary signing key. Rebuilds may require separate migration. [Android 13 run](https://github.com/GoodWhite1234/SelfArk/actions/runs/52639966089) · [Android 16 run](https://github.com/GoodWhite1234/SelfArk/actions/runs/52639937753). The [0.4.0 test report](https://github.com/GoodWhite1234/SelfArk/blob/feature/profiles-040/docs/SelfArk-040-Test.md) distinguishes host results from exact-APK testing.
 
 - [0.3.3-test restore safety pre-release](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3.3-test) and its [test branch](https://github.com/GoodWhite1234/SelfArk/tree/test/atomic-restore-033) target Android 13+. The Android 16 reference test used a fresh CI build.
 - [English 0.3.1-test](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3.1-test) and [Chinese 0.3-test](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.3-test) require Android 15+. Previous emulator results apply to those specific builds. No OEM or physical-device certification is implied.
@@ -63,12 +78,16 @@ Which part of an interaction would you keep when switching assistants? Share a f
 
 ## Developer documentation
 
-- [Profile architecture and authorization](docs/SelfArk-Profiles.md)
-- [0.4.0 tests and build steps](docs/SelfArk-040-Test.md)
+[Design](DESIGN.md) · [Changelog](CHANGELOG.md) · [Profile architecture](docs/SelfArk-Profiles.md) · [Previous test report](docs/SelfArk-040-Test.md)
+
+Internal codename: `i`. Core milestones M1 (Java core), M2 (Android encrypted storage), and M3 (JSON backup and restore) are retained.
+
+- [Profile architecture and authorization](https://github.com/GoodWhite1234/SelfArk/blob/feature/profiles-040/docs/SelfArk-Profiles.md)
+- [0.4.0 tests and build steps](https://github.com/GoodWhite1234/SelfArk/blob/feature/profiles-040/docs/SelfArk-040-Test.md)
 - [First-release architecture and development brief](docs/SelfArk-v1-Dot.md)
 - [Architecture at a glance (PDF)](docs/SelfArk-v1-Overview.pdf)
-- [Design and engineering decisions](DESIGN.md)
-- [Changelog](CHANGELOG.md)
+- [Design and engineering decisions](https://github.com/GoodWhite1234/SelfArk/blob/feature/profiles-040/DESIGN.md)
+- [Changelog](https://github.com/GoodWhite1234/SelfArk/blob/feature/profiles-040/CHANGELOG.md)
 - [M1 core tests](docs/SelfArk-M1.md)
 - [MCP interface design](docs/SelfArk-MCP.md)
 - [M1 MCP regression tests](docs/SelfArk-M1-MCP-test.md)
