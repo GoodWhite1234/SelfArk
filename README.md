@@ -102,4 +102,4 @@ Internal codename: `i`. Core milestones M1 (Java core), M2 (Android encrypted st
 
 The first release was developed independently using this project’s requirements, synthetic data, general-purpose SDKs and basic dependencies. Do not consult similar projects or commit real conversations, databases, accounts or keys.
 
-Licensed under the [Apache License 2.0](LICENSE). Please keep real memories and sensitive information out of this public test build.
+Current project source is licensed under the [MIT License](LICENSE). Earlier published versions through [v0.4.1-test](https://github.com/GoodWhite1234/SelfArk/releases/tag/v0.4.1-test) retain their original Apache-2.0 licensing. Please keep real memories and sensitive information out of this public test build.

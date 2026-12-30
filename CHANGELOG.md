@@ -1,5 +1,10 @@
 # Changelog
 
+## Licensing update · 2026-12-30
+
+- The project founder approved the MIT License for the current development source and future SelfArk releases. Previously published versions through v0.4.1-test remain under their original Apache-2.0 terms; their tags and license notices are unchanged.
+
+
 ## 0.3.1-test · English edition
 
 - English interface, samples, documentation, architecture overview and test messages. Chinese input and offline classification remain available. Matching vocabulary supports bilingual search.
