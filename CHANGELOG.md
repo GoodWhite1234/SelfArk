@@ -1,11 +1,11 @@
 # Changelog
 
-## 0.5.0-test · source candidate
+## 0.5.0-test · acceptance complete; publication pending · 2026-12-31
 
 - Add five owner-controlled memory layers, recent windows, exact multi-tag filters and historical views.
 - Connect specific tag assignments with LEADS_TO. Inspect direct and indirect paths, trace them backwards and withdraw links.
 - Reserve startup capacity for eligible identity and topic records. Keep graph metadata out of session handoffs.
-- Add a separate Android application and a tested-artifact workflow. Runtime acceptance is pending.
+- Add a separate Android application and a tested-artifact workflow. The same signed APK passed Android 13–16 reference-emulator acceptance, including the system picker backup/restore round trip. API 35 first-run UI assertion failed but an identical rerun passed; API 37 image was unavailable. See the verification report. Public APK publication was blocked at release-tag creation by GitHub HTTP 403; the tested artifact remains in CI.
 
 ## Licensing update · 2026-12-30
 

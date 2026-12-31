@@ -25,7 +25,7 @@ SelfArk lets you keep a record on your own phone. The motto is about your contro
 
 ## Where did this memory lead?
 
-**0.5.0-test is a source candidate. Android runtime verification is pending.** The public download below remains 0.4.1-test.
+**0.5.0-test passed host regression and migration tests (including 10,000 labels on one memory) and the same signed APK passed Android 13–16 reference-emulator acceptance. Public APK publication is blocked by a GitHub release-tag write permission error; the existing public 0.4.1-test download remains available. [Tested artifact and CI evidence](https://github.com/GoodWhite1234/SelfArk/actions/runs/52958877046).**
 
 A bike ride might lead to a fitness plan, then to bodybuilding and a new interest in aesthetics. You can follow that path from the first ride or trace it back from the latest interest. Another ride tagged Exercise stays independent. **LEADS_TO** connects the two specific tag assignments you confirm. SelfArk never guesses why something happened.
 
