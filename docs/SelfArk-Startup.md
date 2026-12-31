@@ -21,3 +21,7 @@ Both time cutoffs equal generation time. Use the latest visible approved revisio
 Owners manually record observations with an attributed speaker and evidence. Attribution is user-supplied. It conveys no access to hidden thoughts or proof of feelings. AI entries cannot be directly edited. Corrections append independent drafts with new revision IDs and source text. Human edits also require approval. History preserves both versions. Exclusion covers every revision of the memory in startup only. Owners can still inspect, export separately or delete it.
 
 The encrypted snapshot and full backup retain selfark.profiles/1. Optional startupOff and startupExcluded arrays hold unique existing profile and memory IDs respectively. Missing arrays mean enabled and no exclusions. Deletion removes references. Grants are never serialized. Older readers may reject backups with these new fields. Keep the prior backup before migration. Session JSON omits evidence and history and is unsuitable for restore.
+
+## 0.5.0 Android selection
+
+Android uses the [layered selector](SelfArk-Layers.md) within the existing scope and budgets. It reserves a fitting core identity and a fitting recent topic match before other preferences. Metadata stays outside the handoff. The original core-first Java overload remains available for compatibility.
