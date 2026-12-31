@@ -7,7 +7,7 @@ import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import android.text.InputType;
-import app.selfark.startup.R;
+import app.selfark.layers.R;
 import java.time.*;
 import java.util.*;
 import java.util.function.*;
@@ -124,7 +124,7 @@ public final class Main extends Activity {
         if(ark.empty()) button("Try two fictional profiles",()->{
             Ark.RestorePlan demo=Profiles.example();
             new AlertDialog.Builder(this).setTitle("Restore fictional profiles?")
-                .setMessage("Save Nova and Sol in this empty test library with four approved fictional notes. Clear these examples before restoring another backup.")
+                .setMessage("Save Nova and Sol in this empty test library with four approved fictional notes. Example links: Maps → Guidance → Polaris. Clear these examples before restoring another backup.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Restore examples",(d,w)->guard(()->{
                     mutate(db->db.applyBackup(demo,false)); profileList();
@@ -139,7 +139,7 @@ public final class Main extends Activity {
         Profiles.Profile profile=repo.profile(id);
         screen(profile.name());
         line("Profile "+id,13);
-        line((history?"Read only":"Today")+" · T "+stamp(t)+" · K "+stamp(k),14);
+        line((history?(t.equals(k)?"As Known Then":"With Hindsight"):"Today")+" · T "+stamp(t)+" · K "+stamp(k),14);
         if(history) button("Today",()->{ today(); profilePage(id,topic); });
         else button("Add memory",()->draftPage(id,null));
         EditText at=field("Recall local time, e.g. 2026-12-28T09:00","");
@@ -167,6 +167,7 @@ public final class Main extends Activity {
             button("Revoke and return",()->profilePage(id,topic));
             button("Export selected Markdown",()->saveFile(grant.preview(id),"md"));
         });
+        button("Memory layers and tags",()->layers(id,ALL,0));
         if(!history) {
             boolean enabled=repo.startupEnabled(id);
             CheckBox toggle=tick("Session preload · "+(enabled?"ON":"OFF"),enabled);
@@ -205,10 +206,156 @@ public final class Main extends Activity {
         }
         if(!history) button("Delete this profile",()->confirmProfileDelete(id,null));
     }
+    private static final List<String> LAYERS=List.of("L1 Identity","L2 Personality & Preferences",
+        "L3 Shared Experiences","L4 Topic Memory","L5 Recent Memory");
+    private record Filter(int layer,int days,String labels,int mode,String topic) {}
+    private static final Filter ALL=new Filter(0,7,"",0,"");
+    private List<String> tagLines(String raw) {
+        return Arrays.stream(raw.split("\\R")).map(String::strip).filter(x->!x.isEmpty()).collect(Collectors.toList());
+    }
+    private String layerNames(Profiles.LayerHit hit) {
+        return hit.layers().stream().map(l->LAYERS.get(l.ordinal())).collect(Collectors.joining(" · "));
+    }
+    private String shortEntry(Profiles.Entry e) {
+        String text=e.text();
+        if(text.length()>80) text=text.substring(0,text.offsetByCodePoints(0,40))+"…";
+        return text+" · "+e.id().substring(0,8);
+    }
+    private void layers(String p,Filter f,int pageStart) {
+        revokeContext();
+        if(!history) today();
+        Profiles repo=ark.profiles();
+        List<String> names=tagLines(f.labels());
+        boolean reverseSearch=f.mode()==2;
+        if(reverseSearch && names.size()!=1) { notice("Enter one destination tag"); return; }
+        Set<String> ancestors=reverseSearch?repo.leadingTo(p,names.get(0),t,k):Set.of();
+        var hits=repo.browseTagged(p,t,k,f.topic(),Duration.ofDays(f.days()),reverseSearch?List.of():names,
+            f.mode()==0?ProfileTags.Match.ALL:ProfileTags.Match.ANY).stream()
+            .filter(h->!reverseSearch || ancestors.contains(h.hit().entry().id()))
+            .filter(h->f.layer()==0 || h.hit().layers().contains(Profiles.Layer.values()[f.layer()-1]))
+            .collect(Collectors.toList());
+        screen("Memory layers");
+        button("Return to "+repo.profile(p).name(),()->profilePage(p,""));
+        line((history?(t.equals(k)?"As Known Then":"With Hindsight"):"Today")+" · T "+stamp(t)+" · K "+stamp(k),14);
+        List<String> choices=new ArrayList<>(LAYERS); choices.add(0,"All layers");
+        Spinner layer=choices(choices); layer.setSelection(f.layer());
+        Spinner window=choices(List.of("Recent · 7 days","Recent · 30 days")); window.setSelection(f.days()==7?0:1);
+        Spinner mode=choices(List.of("All tags","Any tag","Developed into · reverse lookup")); mode.setSelection(f.mode());
+        EditText q=field("Exact tags, one per line",f.labels()), topic=field("Optional topic",f.topic());
+        button("Apply filters",()->layers(p,new Filter(layer.getSelectedItemPosition(),
+            window.getSelectedItemPosition()==0?7:30,val(q),mode.getSelectedItemPosition(),val(topic)),0));
+        line(hits.size()+" matching memories",17);
+        for(int i=pageStart;i<Math.min(hits.size(),pageStart+12);i++) {
+            var hit=hits.get(i);
+            button(shortEntry(hit.hit().entry()),()->memoryTags(p,f,hit,0));
+            line(layerNames(hit.hit()),14);
+        }
+        if(pageStart>0) button("Previous memories",()->layers(p,f,pageStart-12));
+        if(pageStart+12<hits.size()) button("More memories",()->layers(p,f,pageStart+12));
+    }
+    private void refreshTags(String p,Filter f,String id) {
+        today();
+        for(var h:ark.profiles().browseTagged(p,t,k,"",Duration.ofDays(f.days()),List.of(),ProfileTags.Match.ALL))
+            if(h.hit().entry().id().equals(id)) { memoryTags(p,f,h,0); return; }
+        layers(p,f,0);
+    }
+    private void memoryTags(String p,Filter f,ProfileTags.Tagged hit,int start) {
+        Profiles.Entry entry=hit.hit().entry();
+        String id=entry.id();
+        screen("Original Tags");
+        button("Back to layers",()->layers(p,f,0));
+        line(shortEntry(entry),17); line(layerNames(hit.hit()),14);
+        line("Choose a specific tag to inspect its developments.",14);
+        var marks=hit.marks();
+        for(int i=start;i<Math.min(start+12,marks.size());i++) {
+            var m=marks.get(i);
+            button(m.label().name()+" · "+m.id().substring(0,8),()->trace(p,f,hit,m,0));
+        }
+        if(start>0) button("Previous tags",()->memoryTags(p,f,hit,start-12));
+        if(start+12<marks.size()) button("More tags",()->memoryTags(p,f,hit,start+12));
+        if(history) return;
+        EditText names=field("New tags, one per line","");
+        button("Add tags",()->{
+            if(tagLines(val(names)).isEmpty()) return;
+            mutate(db->db.profiles().changeTags(p,id,tagLines(val(names)),List.of()));
+            refreshTags(p,f,id);
+        });
+        line("Layer changes preserve the original. Recent always expires at the chosen boundary.",14);
+        for(var l:Profiles.Layer.values()) {
+            boolean included=hit.hit().layers().contains(l);
+            button((included?"Remove ":"Include ")+LAYERS.get(l.ordinal()),()->{
+                mutate(db->db.profiles().setLayer(p,id,l,!included)); refreshTags(p,f,id);
+            });
+        }
+    }
+    private void trace(String p,Filter f,ProfileTags.Tagged hit,ProfileTags.Mark m,int start) {
+        var paths=ark.profiles().fromMark(p,m.memory(),m.id(),t,k);
+        screen(m.label().name());
+        button("Back to original tags",()->memoryTags(p,f,hit,0));
+        line("Mark "+m.id()+" · "+stamp(m.at()),13);
+        button("Trace this mark back",()->origins(p,f,hit,m,0));
+        for(boolean direct:new boolean[]{true,false}) {
+            line(direct?"Direct Developments":"Indirect Developments",18);
+            for(int i=start;i<Math.min(paths.size(),start+12);i++) {
+                var path=paths.get(i);
+                if((path.hops()==1)!=direct) continue;
+                var end=path.end();
+                line(end.label().name()+" · "+end.memory().substring(0,8)+" · "+path.hops()+" hops · "+stamp(path.linkedAt()),16);
+                if(!history && direct) button("Unlink "+end.label().name(),()->{
+                    mutate(db->db.profiles().unlink(p,m.id(),end.id())); refreshTags(p,f,m.memory());
+                });
+            }
+        }
+        if(start>0) button("Previous developments",()->trace(p,f,hit,m,start-12));
+        if(start+12<paths.size()) button("More developments",()->trace(p,f,hit,m,start+12));
+        if(history) return;
+        button("Link to a later mark",()->targets(p,f,hit,m,0));
+        button("Withdraw this tag and its links",()->new AlertDialog.Builder(this)
+            .setMessage("Withdraw this mark? Adding the same tag again creates a new mark without these links.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Withdraw",(d,w)->guard(()->{
+                mutate(db->db.profiles().changeTags(p,m.memory(),List.of(),List.of(m.label().name())));
+                refreshTags(p,f,m.memory());
+            })).show());
+    }
+    private void origins(String p,Filter f,ProfileTags.Tagged hit,ProfileTags.Mark mark,int start) {
+        var repo=ark.profiles();
+        Set<String> ids=repo.leadingToMark(p,mark.id(),t,k);
+        screen("Earlier memories");
+        button("Return to mark",()->trace(p,f,hit,mark,0));
+        line(ids.size()+" memories led to this specific "+mark.label().name()+" mark",16);
+        int n=0;
+        for(var row:repo.browseTagged(p,t,k,"",Duration.ofDays(f.days()),List.of(),ProfileTags.Match.ALL)) {
+            if(!ids.contains(row.hit().entry().id()) || n++<start || n>start+12) continue;
+            button(shortEntry(row.hit().entry()),()->memoryTags(p,f,row,0));
+        }
+        if(start>0) button("Previous origins",()->origins(p,f,hit,mark,start-12));
+        if(n>start+12) button("More origins",()->origins(p,f,hit,mark,start+12));
+    }
+    private void targets(String p,Filter f,ProfileTags.Tagged hit,ProfileTags.Mark source,int start) {
+        screen("Link a development");
+        button("Cancel link",()->trace(p,f,hit,source,0));
+        line("Choose a later tag assignment. Only this pair will be linked.",15);
+        int count=0;
+        for(var row:ark.profiles().browseTagged(p,t,k,"",Duration.ZERO,List.of(),ProfileTags.Match.ALL)) {
+            for(var dest:row.marks()) {
+                if(dest.order()<=source.order() || count++<start || count>start+12) continue;
+                String label=dest.label().name()+" · "+dest.id().substring(0,8);
+                button(label+"\n"+shortEntry(row.hit().entry()),()->new AlertDialog.Builder(this)
+                    .setTitle("Confirm LEADS_TO").setMessage(source.label().name()+" → "+label+"\n"+shortEntry(row.hit().entry()))
+                    .setNegativeButton("Cancel",null).setPositiveButton("Link",(d,w)->guard(()->{
+                        mutate(db->db.profiles().linkMarks(p,source.id(),dest.id()));
+                        refreshTags(p,f,source.memory());
+                    })).show());
+            }
+        }
+        if(count==0) line("Add a newer tag to a memory first.",15);
+        if(start>0) button("Previous targets",()->targets(p,f,hit,source,start-12));
+        if(count>start+12) button("More targets",()->targets(p,f,hit,source,start+12));
+    }
     private void prepare(Profiles repo,String id,String topic) {
         revokeContext();
         grantProfile=id;
-        startup=repo.authorizeStartup(id,topic);
+        startup=repo.authorizeStartup(id,topic,Startup.Policy.LAYERED);
         Startup.Result result=Startup.begin(startup,id,startup.session());
         screen("Local session · "+result.state());
         button("Revoke and return",()->profilePage(id,topic));
