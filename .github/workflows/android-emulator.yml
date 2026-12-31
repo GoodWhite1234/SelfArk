@@ -5,7 +5,7 @@ on:
       build:
         type: choice
         description: release checks 0.3.1, candidate tests 0.5.0 before artifact upload, exact050 reuses that tested APK
-        options: [release, candidate, exact040, exact041, exact050, publish-tested050]
+        options: [release, candidate, exact040, exact041, exact050, publish-tested050, preserve-tested050]
         default: release
       tested_run:
         type: string
@@ -34,7 +34,7 @@ permissions:
   actions: read
 jobs:
   emulator:
-    if: inputs.build != 'publish-tested050'
+    if: inputs.build != 'publish-tested050' && inputs.build != 'preserve-tested050'
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     env:
@@ -501,3 +501,82 @@ jobs:
           require(hashlib.sha256((Path("published")/apk).read_bytes()).hexdigest() == digest, "Inspect published asset")
           print(release["html_url"], digest)
           PY
+
+  preserve-tested050:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.build == 'preserve-tested050' &&
+      github.repository == 'GoodWhite1234/SelfArk' && github.ref == 'refs/heads/feature/layers-taglinks-050' &&
+      github.run_attempt == '1'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Preserve only the original verified APK and reference-emulator evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY2'
+          from pathlib import Path
+          import hashlib, json, subprocess
+          repository = "GoodWhite1234/SelfArk"
+          source = "1e01df83ea85bd6e80489c292f8621742cb1d06c"
+          digest = "04aff367c513c4133646ee6765daedae873b454216effff82cc9d06a518fa030"
+          candidate = 52958877046
+          def gh(*args):
+              return subprocess.check_output(["gh", *args], text=True, timeout=60)
+          def api(path):
+              return json.loads(gh("api", "repos/" + repository + "/" + path))
+          def download(run, name, path):
+              gh("run", "download", str(run), "--repo", repository, "--name", name, "--dir", str(path))
+          def require(ok, message):
+              if not ok:
+                  raise SystemExit(message)
+          targets = {33: (52960740254, "pixel_7"), 34: (52960780691, "pixel_6"),
+                     35: (52960806374, "pixel_5"), 36: (candidate, "pixel_7")}
+          root = Path("retained")
+          root.mkdir()
+          for level, (run, profile) in targets.items():
+              info = api(f"actions/runs/{run}")
+              require(info["repository"]["full_name"] == repository and info["head_sha"] == source
+                      and info["status"] == "completed" and info["conclusion"] == "success", f"Invalid run {run}")
+              mode = "candidate" if level == 36 else "exact050"
+              path = root / f"API-{level}"
+              download(run, f"SelfArk-{mode}-api{level}-{profile}", path)
+              lines = (path / "result.txt").read_text().splitlines()
+              require(f"{mode} {source} API {level} {profile}" in lines, f"Wrong provenance API {level}")
+              require("PASS: "+mode+" APK install, launch, dual-time demo, relaunch" in lines, f"Failed API {level}")
+              require("PASS fictional JSON DocumentsUI round trip" in (path/"ui.txt").read_text().splitlines(),
+                      f"Missing restore evidence API {level}")
+              expected = [digest+"  test.apk"] if level == 36 else ["test.apk: OK"]
+              require((path/"apk-checksum.txt").read_text().splitlines() == expected, f"Wrong checksum API {level}")
+              if level != 36:
+                  require(f"Candidate run {candidate} SHA-256 {digest}" in lines, f"Wrong candidate API {level}")
+              # Archive only the synthetic test results and device parameters, never incidental diagnostics.
+              for entry in path.iterdir():
+                  if entry.name not in {"result.txt", "ui.txt", "device.txt", "apk-checksum.txt"}:
+                      if entry.is_file() or entry.is_symlink():
+                          entry.unlink()
+                      else:
+                          import shutil
+                          shutil.rmtree(entry)
+          artifacts = api(f"actions/runs/{candidate}/artifacts?per_page=100")["artifacts"]
+          require([(a["id"],a["expired"]) for a in artifacts if a["name"]=="Android-tested-050"]
+                  == [(18327596758, False)], "Original artifact unavailable")
+          download(candidate,"Android-tested-050",root)
+          apk = root/"SelfArk-0.5.0-test.apk"
+          require(apk.is_file() and not apk.is_symlink() and hashlib.sha256(apk.read_bytes()).hexdigest()==digest,
+                  "APK SHA-256 mismatch")
+          (root/"SHA256SUMS.txt").write_text(digest+"  SelfArk-0.5.0-test.apk\n")
+          (root/"SOURCE.txt").write_text(source+"\n")
+          print("Original APK verified", digest)
+          PY2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SelfArk-0.5.0-verified-archive
+          path: retained/
+          retention-days: 90
+          if-no-files-found: error
