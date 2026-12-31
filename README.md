@@ -21,6 +21,8 @@ SelfArk lets you keep a record on your own phone. The motto is about your contro
 
 **Switch AI assistants. Take your memories with you.**
 
+[AI Hotel · The freedom to leave](docs/SelfArk-AI-Hotel.md) — The SelfArk declaration and full English lyrics.
+
 ## Three perspectives on one experience
 
 | Perspective | A fictional example |
