@@ -27,3 +27,11 @@ Before replacing rows, Vault calls Ark.checkedSnapshot. The normal startup reade
 ## 0.4.0-test
 
 The [profile namespace](docs/SelfArk-Profiles.md) separates attributed notes from the original object store. Local profile selection controls context. Existing tools cannot enumerate profile records. Restoring either kind of data uses the same validated restore plan and encrypted snapshot transaction.
+
+## 0.5.0 · Owner views over approved memory
+
+A revision stores the original account. The stable memory ID anchors [layer changes](docs/SelfArk-Layers.md) and [tag assignments](docs/SelfArk-TagLinks.md). A label is reusable within one profile. Each assignment has its own lifetime and ID. Edges join assignments, preventing accidental links between unrelated experiences with the same label.
+
+The Android owner reads filtered pages after resolving approved revisions. All writes use the existing encrypted SQLite transaction and snapshot preflight. Restore validates journals on detached state, including profile ownership, readiness, chronological order and references. Old backups omit both optional journals. Never downgrade a journal-bearing backup by removing unknown fields.
+
+Layer selection ranks eligible records only. Tags cannot add permissions. The seven local operations keep their previous scope. Authorization, current exclusions, revocation, speaker budgets and manual transfer still apply. See [verification](docs/SelfArk-050-Test.md).

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0-test · source candidate
+
+- Add five owner-controlled memory layers, recent windows, exact multi-tag filters and historical views.
+- Connect specific tag assignments with LEADS_TO. Inspect direct and indirect paths, trace them backwards and withdraw links.
+- Reserve startup capacity for eligible identity and topic records. Keep graph metadata out of session handoffs.
+- Add a separate Android application and a tested-artifact workflow. Runtime acceptance is pending.
+
 ## Licensing update · 2026-12-30
 
 - The project founder approved the MIT License for the current development source and future SelfArk releases. Previously published versions through v0.4.1-test remain under their original Apache-2.0 terms; their tags and license notices are unchanged.
