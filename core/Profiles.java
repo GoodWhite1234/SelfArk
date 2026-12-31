@@ -1,5 +1,6 @@
 package selfark;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Supplier;
@@ -16,10 +17,16 @@ final class Profiles {
     }
     enum Kind { ROLE, INTERACTION, PREFERENCE, SAMPLE, EVENT, NOTE }
     enum Speaker { USER, AI }
+    enum Layer { IDENTITY, STYLE, SHARED, TOPIC, RECENT }
+    // A temporary owner view. A hit always points at a single approved revision.
+    record LayerHit(Entry entry, Set<Layer> layers) {
+        LayerHit { layers=Collections.unmodifiableSet(EnumSet.copyOf(layers)); }
+    }
     record Profile(String id,String name,Instant created) {}
     record Entry(String profile,String id,String revision,Category category,Kind kind,
                  Speaker author,String topic,String text,String evidence,boolean core,
                  Instant effective,Instant written,Instant approved) {
+        boolean identity() { return kind==Kind.ROLE; }
         boolean visible(Instant t,Instant k) {
             return !effective.isAfter(t) && !written.isAfter(k);
         }
@@ -27,6 +34,19 @@ final class Profiles {
     private final Supplier<Instant> clock;
     private final Map<String,Profile> profiles=new LinkedHashMap<>();
     private final Map<String,Entry> rows=new LinkedHashMap<>();
+    private final Map<String,ProfileTags> tagBooks=new LinkedHashMap<>();
+    private record OverrideEvent(String profile,String memory,Layer layer,boolean include,Instant at) {}
+    private final List<OverrideEvent> overrides=new ArrayList<>();
+    synchronized void setLayer(String p,String memory,Layer layer,boolean include) {
+        Instant at=clock.get();
+        visibleMemory(p,memory,at,at);
+        addOverride(new OverrideEvent(p,memory,Objects.requireNonNull(layer),include,at));
+        revoke();
+    }
+    private void addOverride(OverrideEvent e) {
+        need(overrides.isEmpty() || !e.at.isBefore(overrides.get(overrides.size()-1).at));
+        overrides.add(e);
+    }
     private long epoch;
     private final Set<String> disabled=new LinkedHashSet<>(), excludedIds=new LinkedHashSet<>();
     private Startup live;
@@ -47,9 +67,12 @@ final class Profiles {
         revoke();
     }
     synchronized Startup authorizeStartup(String p,String query) {
+        return authorizeStartup(p,query,Startup.Policy.CORE_FIRST);
+    }
+    synchronized Startup authorizeStartup(String p,String query,Startup.Policy policy) {
         profile(p);
         revoke();
-        return live=new Startup(this,p,Objects.requireNonNull(query));
+        return live=new Startup(this,p,Objects.requireNonNull(query),Objects.requireNonNull(policy));
     }
     Profiles(Supplier<Instant> clock) { this.clock=clock; }
     private static void need(boolean ok) { if(!ok) throw new IllegalArgumentException("Invalid profile data"); }
@@ -109,16 +132,33 @@ final class Profiles {
         return rev;
     }
     synchronized void approve(String p,String revision) {
+        approve(p,revision,List.of(),List.of());
+    }
+    // All labels in this call share the explicitly selected predecessors.
+    synchronized void approve(String p,String revision,Collection<String> labels,
+                              Collection<String> fromMarks) {
         Entry e=owned(p,revision);
         Instant now=clock.get();
         need(e.approved==null && !now.isBefore(e.written));
+        if(!labels.isEmpty() || !fromMarks.isEmpty()) {
+            need(!e.effective.isAfter(now));
+            ProfileTags book=tags(p);
+            book.edit(e.id,now,labels,List.of(),fromMarks);
+            tagBooks.put(p,book);
+        }
         rows.put(revision,new Entry(p,e.id,revision,e.category,e.kind,e.author,e.topic,e.text,
             e.evidence,e.core,e.effective,e.written,now));
         revoke();
     }
     synchronized void delete(String p,String revision) {
         String id=owned(p,revision).id;
+        overrides.removeIf(e->e.profile.equals(p) && e.memory.equals(id));
         excludedIds.remove(id);
+        ProfileTags book=tagBooks.get(p);
+        if(book!=null) {
+            book.purge(id);
+            if(book.empty()) tagBooks.remove(p);
+        }
         rows.values().removeIf(e->e.profile.equals(p)&&e.id.equals(id));
         revoke();
     }
@@ -126,7 +166,9 @@ final class Profiles {
         profile(p);
         disabled.remove(p);
         for(Entry row:rows.values()) if(row.profile.equals(p)) excludedIds.remove(row.id);
+        overrides.removeIf(e->e.profile.equals(p));
         profiles.remove(p);
+        tagBooks.remove(p);
         rows.values().removeIf(e->e.profile.equals(p));
         revoke();
     }
@@ -145,10 +187,109 @@ final class Profiles {
         result.sort(Comparator.comparing(Entry::effective).thenComparing(Entry::written));
         return List.copyOf(result);
     }
-    synchronized List<Entry> current(String p,Instant t,Instant k,String query) {
+    private Collection<Entry> approvedAt(String p,Instant t,Instant k) {
         Map<String,Entry> latest=new LinkedHashMap<>();
         for(Entry e:history(p,t,k)) if(e.approved!=null) latest.put(e.id,e);
-        return latest.values().stream().filter(e->e.core || (!query.isBlank() && Flow.matches(e.topic,query)))
+        return latest.values();
+    }
+    // Local browsing only. A blank filter covers all topics in this profile.
+    // Keep it separate from current(), which controls eligibility for a grant.
+    synchronized List<LayerHit> browseLayers(String p,Instant t,Instant k,String topic,Duration window) {
+        need(!window.isNegative());
+        Instant at=cap(t);
+        Instant cutoff=cap(k.isBefore(at)?k:at);
+        Map<String,Map<Layer,Boolean>> manual=new HashMap<>();
+        for(OverrideEvent o:overrides) if(o.profile.equals(p) && !o.at.isAfter(cutoff))
+            manual.computeIfAbsent(o.memory,x->new EnumMap<>(Layer.class)).put(o.layer,o.include);
+        List<LayerHit> hits=new ArrayList<>();
+        for(Entry e:approvedAt(p,at,k)) {
+            if(!topic.isBlank() && !Flow.matches(e.topic,topic)) continue;
+            EnumSet<Layer> layers=EnumSet.of(Layer.TOPIC); // topic is mandatory
+            if(e.identity()) layers.add(Layer.IDENTITY);
+            if(e.kind==Kind.PREFERENCE || e.kind==Kind.INTERACTION || e.kind==Kind.SAMPLE)
+                layers.add(Layer.STYLE);
+            if(e.category==Category.SHARED) layers.add(Layer.SHARED);
+            Duration age=Duration.between(e.effective,at);
+            if(!age.isNegative() && age.compareTo(window)<0) layers.add(Layer.RECENT);
+            boolean recent=layers.contains(Layer.RECENT);
+            manual.getOrDefault(e.id,Map.of()).forEach((l,on)->{
+                if(on && (l!=Layer.RECENT || recent)) layers.add(l); else layers.remove(l);
+            });
+            hits.add(new LayerHit(e,layers));
+        }
+        hits.sort(Comparator.comparing((LayerHit h)->h.entry.effective)
+            .thenComparing(h->h.entry.written).reversed());
+        return List.copyOf(hits);
+    }
+    // Tag names never authorize a memory or alter an approval. Public selectors stay separate.
+    private ProfileTags tags(String p) {
+        profile(p);
+        ProfileTags existing=tagBooks.get(p);
+        return existing==null ? new ProfileTags() : existing;
+    }
+    private int editTags(String p,String memory,Instant at,Collection<String> add,
+                         Collection<String> remove,Collection<String> from) {
+        ProfileTags book=tags(p);
+        int n=book.edit(memory,at,add,remove,from);
+        if(n>0) {
+            tagBooks.put(p,book);
+            revoke();
+        }
+        return n;
+    }
+    private void visibleMemory(String p,String memory,Instant t,Instant k) {
+        profile(p);
+        for(Entry e:rows.values()) if(e.profile.equals(p) && e.id.equals(memory) &&
+            e.approved!=null && !e.approved.isAfter(k) && e.visible(t,k)) return;
+        throw new SecurityException("Memory unavailable in this profile or time range");
+    }
+    synchronized int changeTags(String p,String memory,Collection<String> add,Collection<String> remove) {
+        Instant now=clock.get();
+        visibleMemory(p,memory,now,now);
+        return editTags(p,memory,now,add,remove,List.of());
+    }
+    synchronized int develop(String p,String memory,Collection<String> labels,Collection<String> fromMarks) {
+        Instant now=clock.get();
+        visibleMemory(p,memory,now,now);
+        need(!fromMarks.isEmpty());
+        return editTags(p,memory,now,labels,List.of(),fromMarks);
+    }
+    synchronized void linkMarks(String p,String from,String to) {
+        tags(p).link(from,to,clock.get());
+        revoke();
+    }
+    synchronized void unlink(String p,String fromMark,String toMark) {
+        tags(p).unlink(fromMark,toMark,clock.get());
+        revoke();
+    }
+    synchronized List<ProfileTags.Tagged> browseTagged(String p,Instant t,Instant k,String topic,
+            Duration window,Collection<String> labels,ProfileTags.Match mode) {
+        Instant at=cap(t),known=cap(k);
+        return tags(p).browse(browseLayers(p,at,known,topic,window),at.isBefore(known)?at:known,labels,mode);
+    }
+    synchronized List<ProfileTags.Trail> outcomes(String p,String memory,Instant t,Instant k) {
+        Instant at=cap(t),known=cap(k);
+        visibleMemory(p,memory,at,known);
+        return tags(p).outcomes(memory,at,known);
+    }
+    synchronized List<ProfileTags.Trail> fromMark(String p,String memory,String mark,Instant t,Instant k) {
+        Instant at=cap(t),known=cap(k);
+        visibleMemory(p,memory,at,known);
+        return tags(p).outcomes(memory,at,known,Objects.requireNonNull(mark));
+    }
+    synchronized Set<String> leadingToMark(String p,String mark,Instant t,Instant k) {
+        return tags(p).leadingToMark(mark,cap(t),cap(k));
+    }
+    synchronized Set<String> leadingTo(String p,String label,Instant t,Instant k) {
+        return tags(p).leadingTo(label,cap(t),cap(k));
+    }
+    synchronized List<ProfileTags.Event> tagHistory(String p,String memory,Instant t,Instant k) {
+        Instant at=cap(t),known=cap(k);
+        visibleMemory(p,memory,at,known);
+        return tags(p).history(memory,at.isBefore(known)?at:known);
+    }
+    synchronized List<Entry> current(String p,Instant t,Instant k,String query) {
+        return approvedAt(p,t,k).stream().filter(e->e.core || (!query.isBlank() && Flow.matches(e.topic,query)))
             .sorted(Comparator.comparing(Entry::core).reversed()).collect(Collectors.toList());
     }
     synchronized Grant authorize(String p,Instant t,Instant k,String query,Set<String> revisions) {
@@ -197,6 +338,16 @@ final class Profiles {
             "Sky","We found Polaris.","Demo log: Polaris spotted.",false,null));
         r.approve(sol,r.draft(sol,null,Category.AI,Kind.ROLE,Speaker.AI,
             "Music","I teach rhythm.","Sol: Start with a beat.",true,null));
+        List<Entry> notes=r.history(nova,Instant.MAX,Instant.MAX);
+        String[] names={"Maps","Guidance","Polaris"};
+        String previous=null;
+        for(int i=0;i<names.length;i++) {
+            String memory=notes.get(i).id();
+            r.changeTags(nova,memory,List.of(names[i]),List.of());
+            String mark=r.tagHistory(nova,memory,Instant.MAX,Instant.MAX).get(0).a();
+            if(previous!=null) r.linkMarks(nova,previous,mark);
+            previous=mark;
+        }
         return Ark.inspectBackup(seed.backup());
     }
     synchronized Map<String,Object> exportData() {
@@ -207,6 +358,17 @@ final class Profiles {
             e.written.toString(),e.approved==null?"":e.approved.toString()));
         Map<String,Object> result=new LinkedHashMap<>();
         result.put("profiles",people); result.put("entries",notes);
+        if(!overrides.isEmpty()) {
+            List<Object> changes=new ArrayList<>();
+            for(OverrideEvent o:overrides)
+                changes.add(List.of(o.profile,o.memory,o.layer.name(),o.include,o.at.toString()));
+            result.put("layerJournalV1",changes);
+        }
+        if(!tagBooks.isEmpty()) {
+            Map<String,Object> journals=new LinkedHashMap<>();
+            tagBooks.forEach((p,book)->journals.put(p,book.exportData()));
+            result.put("tagJournalV1",journals);
+        }
         if(!disabled.isEmpty()) result.put("startupOff",List.copyOf(disabled));
         if(!excludedIds.isEmpty()) result.put("startupExcluded",List.copyOf(excludedIds));
         return result;
@@ -220,7 +382,7 @@ final class Profiles {
         Profiles result=new Profiles(clock);
         Map<?,?> root=(Map<?,?>)data;
         need(root.keySet().containsAll(Set.of("profiles","entries")) &&
-            Set.of("profiles","entries","startupOff","startupExcluded").containsAll(root.keySet()));
+            Set.of("profiles","entries","startupOff","startupExcluded","tagJournalV1","layerJournalV1").containsAll(root.keySet()));
         for(Object item:(List<?>)root.get("profiles")) {
             List<?> a=(List<?>)item; need(a.size()==3);
             String p=validId((String)a.get(0));
@@ -233,6 +395,34 @@ final class Profiles {
             result.insert(new Entry((String)a.get(0),validId((String)a.get(1)),validId((String)a.get(2)),
                 Category.valueOf((String)a.get(3)),Kind.valueOf((String)a.get(4)),Speaker.valueOf((String)a.get(5)),
                 (String)a.get(6),(String)a.get(7),(String)a.get(8),(Boolean)a.get(9),time(a.get(10)),written,approved));
+        }
+        if(root.containsKey("tagJournalV1") || root.containsKey("layerJournalV1")) {
+            Map<String,Map<String,Instant>> ready=new HashMap<>();
+            for(Entry e:result.rows.values()) if(e.approved!=null) {
+                Instant first=e.approved.isAfter(e.effective)?e.approved:e.effective;
+                ready.computeIfAbsent(e.profile,unused->new HashMap<>())
+                    .merge(e.id,first,(a,b)->a.isBefore(b)?a:b);
+            }
+            if(root.containsKey("layerJournalV1")) {
+                List<?> changes=(List<?>)root.get("layerJournalV1");
+                need(!changes.isEmpty());
+                for(Object row:changes) {
+                    List<?> a=(List<?>)row;
+                    need(a.size()==5);
+                    String p=(String)a.get(0),m=(String)a.get(1);
+                    Instant at=time(a.get(4)),first=ready.getOrDefault(p,Map.of()).get(m);
+                    need(first!=null && !at.isBefore(first));
+                    result.addOverride(new OverrideEvent(p,m,Layer.valueOf((String)a.get(2)),(Boolean)a.get(3),at));
+                }
+            }
+            Map<?,?> books=root.containsKey("tagJournalV1")?(Map<?,?>)root.get("tagJournalV1"):Map.of();
+            need(!root.containsKey("tagJournalV1") || !books.isEmpty());
+            Set<String> uniqueMarks=new HashSet<>();
+            for(var item:books.entrySet()) {
+                String p=(String)item.getKey();
+                need(ready.containsKey(p));
+                result.tagBooks.put(p,ProfileTags.load(item.getValue(),ready.get(p),uniqueMarks));
+            }
         }
         if(root.containsKey("startupOff")) for(Object id:(List<?>)root.get("startupOff"))
             need(result.profiles.containsKey(id) && result.disabled.add((String)id));
