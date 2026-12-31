@@ -5,7 +5,7 @@ on:
       build:
         type: choice
         description: release checks 0.3.1, candidate tests 0.5.0 before artifact upload, exact050 reuses that tested APK
-        options: [release, candidate, exact040, exact041, exact050]
+        options: [release, candidate, exact040, exact041, exact050, publish-tested050]
         default: release
       tested_run:
         type: string
@@ -34,6 +34,7 @@ permissions:
   actions: read
 jobs:
   emulator:
+    if: inputs.build != 'publish-tested050'
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     env:
@@ -387,3 +388,116 @@ jobs:
             evidence/*.log
             evidence/*.xml
           retention-days: 7
+
+  publish-tested050:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.build == 'publish-tested050' &&
+      github.repository == 'GoodWhite1234/SelfArk' && github.ref == 'refs/heads/feature/layers-taglinks-050' &&
+      github.run_attempt == '1'
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify tested runs and publish the original signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, subprocess
+
+          repo = "GoodWhite1234/SelfArk"
+          source = "1e01df83ea85bd6e80489c292f8621742cb1d06c"
+          digest = "04aff367c513c4133646ee6765daedae873b454216effff82cc9d06a518fa030"
+          candidate, artifact = 52958877046, 18327596758
+          runs = {36: (candidate, "pixel_7"), 33: (52960740254, "pixel_7"), 34: (52960780691, "pixel_6"),
+                  35: (52960806374, "pixel_5"), 37: (52960834908, "pixel_7")}
+          tag, apk = "v0.5.0-test", "SelfArk-0.5.0-test.apk"
+
+          def require(ok, reason):
+              if not ok:
+                  raise SystemExit(reason)
+
+          def gh(*args):
+              return subprocess.check_output(["gh", *args], text=True, timeout=90)
+
+          def api(path, *args):
+              return json.loads(gh("api", "repos/"+repo+"/"+path, *args))
+
+          def download(run, name, folder):
+              gh("run", "download", str(run), "--repo", repo, "--name", name, "--dir", folder)
+
+          def evidence(level, run, profile):
+              mode = "candidate" if run == candidate else "exact050"
+              folder = "api"+str(level)
+              download(run, f"SelfArk-{mode}-api{level}-{profile}", folder)
+              def lines(name):
+                  return (Path(folder)/(name+".txt")).read_text().splitlines()
+              result = lines("result")
+              require(f"{mode} {source} API {level} {profile}" in result and
+                      f"PASS: {mode} APK install, launch, dual-time demo, relaunch" in result, folder+" result")
+              require(f"ro.build.version.sdk: {level}" in lines("device"), folder+" SDK")
+              if run == candidate:
+                  require(lines("apk-checksum") == [digest+"  test.apk"], "Candidate checksum")
+              else:
+                  require(lines("apk-checksum") == ["test.apk: OK"] and
+                          f"Candidate run {candidate} SHA-256 {digest}" in result, folder+" checksum")
+              require({
+                  "PASS example restore, two speakers, selected preview and second profile after restart",
+                  "PASS local startup, isolation, revoke and persisted OFF",
+                  "PASS original mark, direct and indirect developments and manual layer change",
+                  "PASS restored tag paths and layer override",
+                  "PASS fictional JSON DocumentsUI round trip",
+                  "PASS install, launch, fictional dual-time demo, force-stop and relaunch"
+              }.issubset(lines("ui")), folder+" incomplete UI checks")
+
+          notes = [
+              "SelfArk Layers adds five memory views, custom tags and explicit LEADS_TO paths between tag assignments. Local session previews reserve space for identity and current topics.",
+              f"Source `{source}` · MIT · Android 13+ · `app.selfark.layers`",
+              f"SHA-256 `{digest}`",
+              "Android Virtual Device (AVD) reference emulator runs with synthetic examples. Passing runs cover startup, profile isolation, layers, direct and indirect paths, restart and a DocumentsUI JSON round trip."
+          ]
+          for level, (run, profile) in runs.items():
+              info = api(f"actions/runs/{run}")
+              require(info["id"] == run and info["repository"]["full_name"] == repo and
+                      info["head_repository"]["full_name"] == repo and info["head_sha"] == source and
+                      info["head_branch"] == "feature/layers-taglinks-050" and
+                      info["path"] == ".github/workflows/android-emulator.yml" and
+                      info["event"] == "workflow_dispatch" and info["status"] == "completed", f"Run {run} provenance/status")
+              status = info["conclusion"]
+              if status == "success":
+                  evidence(level, run, profile)
+              else:
+                  require(level not in (33, 36), f"Required API {level} did not pass")
+              notes.append(f"[API {level} · AVD {profile}](https://github.com/{repo}/actions/runs/{run}) — {status}")
+          notes.append("Temporary test signature. Use fictional data only. Keep older apps and export a trusted full JSON backup before migration. Full exports are plain text. No physical phone or OEM certification, exhaustive UI testing, automatic voice integration or voice recording.")
+          Path("notes.md").write_text("\n\n".join(notes)+"\n")
+
+          items = api(f"actions/runs/{candidate}/artifacts?per_page=100")["artifacts"]
+          require([(a["id"], a["expired"]) for a in items if a["name"] == "Android-tested-050"] ==
+                  [(artifact, False)], "Wrong or expired APK artifact")
+          download(candidate, "Android-tested-050", "tested")
+          asset = Path("tested")/apk
+          require(asset.is_file() and not asset.is_symlink() and hashlib.sha256(asset.read_bytes()).hexdigest() == digest,
+                  "Wrong APK bytes")
+
+          # Atomic create only. Never modify an existing tag, release or asset.
+          require(not api("git/matching-refs/tags/"+tag), "Tag already exists")
+          tags = gh("api", "repos/"+repo+"/releases?per_page=100", "--paginate", "--jq", ".[].tag_name")
+          require(tag not in tags.splitlines(), "Release already exists")
+          ref = api("git/refs", "--method", "POST", "-f", "ref=refs/tags/"+tag, "-f", "sha="+source)
+          require(ref["object"]["sha"] == source, "Incorrect tag target")
+          gh("release", "create", tag, str(asset), "--repo", repo, "--verify-tag", "--target", source,
+             "--title", "SelfArk 0.5.0-test — Memory Layers and Tag Links", "--prerelease", "--latest=false",
+             "--notes-file", "notes.md")
+          release = api("releases/tags/"+tag)
+          require(release["prerelease"] and not release["draft"] and release["tag_name"] == tag and
+                  api("git/ref/tags/"+tag)["object"]["sha"] == source, "Inspect published release and tag")
+          gh("release", "download", tag, "--repo", repo, "--pattern", apk, "--dir", "published")
+          require(hashlib.sha256((Path("published")/apk).read_bytes()).hexdigest() == digest, "Inspect published asset")
+          print(release["html_url"], digest)
+          PY
