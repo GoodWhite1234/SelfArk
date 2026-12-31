@@ -1,6 +1,6 @@
-# 0.5.0-test · candidate verification
+# 0.5.0-test · verification record
 
-**Android acceptance pending. No 0.5.0 APK release.** The local build and any fresh CI build have different temporary keys. Never substitute a local rebuild for an APK that passed runtime tests.
+**Host regression and Android 13, 14, 15 and 16 reference-emulator acceptance passed on the same signed APK.** Public APK release remains pending: the final publication gate verified the artifact and evidence, but GitHub rejected creation of its release tag (HTTP 403). The local build and any fresh CI build have different temporary keys. Never substitute a local rebuild for an APK that passed runtime tests.
 
 ## Provenance
 
@@ -24,9 +24,9 @@ sha256sum SelfArk-0.5.0-test.apk
 
 Local candidate SHA-256 `0796ec49395173b2b8aace39d5f7f9e9a1e01a0dfc0301a339b3eab28cdf0671`. Package app.selfark.layers, version code 9, minimum API 33, target API 35. The Android compiler reported a deprecated API warning. APK v3 signature, alignment, launcher, zero requested permissions including INTERNET, backup restrictions and disabled cleartext traffic passed static inspection. Direct DEX reference screening found no references explicitly marked above API 33. No signing material is retained. Use a separate installation and migrate only synthetic JSON into an empty library. Export before uninstalling.
 
-## Android runtime gate
+## Android runtime gate (reproduction procedure)
 
-Local adb, emulator and KVM were unavailable. No Android runtime, DocumentsUI, OEM, physical device or native voice result is claimed. CI syntax validation passed for YAML, five Bash sections and the Python driver. The exact050 verification shell step accepted a staged copy of the local APK and rejected a deliberately wrong digest. Artifact transfer itself has not been exercised.
+Local adb, emulator and KVM were unavailable during the offline build. Android runtime and DocumentsUI acceptance were subsequently executed in GitHub Actions, not on physical devices. CI syntax validation passed for YAML, five Bash sections and the Python driver. The exact050 verification shell step accepted a staged copy of the local APK and rejected a deliberately wrong digest. The later CI runs verified the actual artifact transfer and APK digest.
 
 1. Dispatch android-emulator.yml on feature/layers-taglinks-050 using candidate, Pixel 7, API 36. The job builds and signs once and runs the actual app. It saves Android-tested-050 only after the UI checks succeed. No release is created.
 2. Record the successful run ID, source SHA and SHA-256 from apk-checksum.txt. Use exact050 on that source with tested_run and tested_sha256 from the candidate for API 33, then 34, 35 and 37 where the official image is available. The digest is checked before installation. An unavailable image is not a pass.
@@ -73,3 +73,29 @@ PASS 0.4.0 two-profile backup unchanged, preload defaults on
 PASS 0.4.1 backup identical with exclusion and preload off
 PASS original M2 export -> English legacy restore -> JSON export -> empty restore
 ```
+
+## Android runtime results — 2026-12-31
+
+Tested source: [1e01df8](https://github.com/GoodWhite1234/SelfArk/commit/1e01df83ea85bd6e80489c292f8621742cb1d06c).
+Candidate artifact: Android-tested-050, run 52958877046, artifact ID 18327596758.
+Exact **APK** SHA-256 (not the ZIP artifact digest):
+
+`04aff367c513c4133646ee6765daedae873b454216effff82cc9d06a518fa030`
+
+| Android / API | AVD profile | Security patch | Cold start total / wait (ms) | Result |
+|---|---|---|---|---|
+| 13 / 33 | Pixel 7 | 2024-03-01 | 3725 / 3728 | [PASS](https://github.com/GoodWhite1234/SelfArk/actions/runs/52960740254/job/163972723344) |
+| 14 / 34 | Pixel 6 | 2023-09-05 | 2424 / 2437 | [PASS](https://github.com/GoodWhite1234/SelfArk/actions/runs/52960780691/job/163972840047) |
+| 15 / 35 | Pixel 5 | 2024-09-05 | 2987 / 3324 | [PASS on attempt 2](https://github.com/GoodWhite1234/SelfArk/actions/runs/52960806374/job/163976931100) |
+| 16 / 36 | Pixel 7 | 2025-07-05 | 3313 / 3342 | [PASS](https://github.com/GoodWhite1234/SelfArk/actions/runs/52958877046/job/163966531396) |
+| API 37 | Pixel 7 | — | — | [NOT TESTED: image unavailable](https://github.com/GoodWhite1234/SelfArk/actions/runs/52960834908) |
+
+All tested targets used Google's x86_64 Android reference images (model sdk_gphone64_x86_64), not physical manufacturer firmware. API 33/34/36 used 1080×2400 at density 420; API 35 used 1080×2340 at density 440. API 35's [first run](https://github.com/GoodWhite1234/SelfArk/actions/runs/52960806374/job/163972912627) installed and launched successfully but failed the first UI assertion on a blank view. A single rerun with the identical source and APK completed all acceptance assertions; the original failure is retained as evidence, not classified as a proven crash or erased.
+
+The four successful runs exercised the fictional April dual-time views, cold start and restart, two AI profiles, one-session consent, startup preview, isolation, revocation and persistence of the OFF switch. They then inspected original Maps, direct Guidance and indirect Polaris, edited and withdrew manual L1 membership, performed a system DocumentsUI JSON export, cleared and restored the library, and checked restored profile isolation, paths and layer membership. The host 10,000-tag test is not a 10,000-tag Android stress benchmark.
+
+**Pending:** physical devices and OEM-specific firmware, Android large-journal pressure and latency, exhaustive arbitrary-tag and link creation/revocation/reverse/history UI scenarios, encrypted portable .selfark backup, native AI platform voice integration and voice memory. The test release is a separate installation; it is not production acceptance.
+
+## Publication status
+
+[Publication gate run 52963622816](https://github.com/GoodWhite1234/SelfArk/actions/runs/52963622816/job/163982253044) reached tag creation after validating source, run evidence and exact APK bytes. GitHub returned HTTP 403, Resource not accessible by integration, before release creation. The tested APK remains in the [successful candidate CI artifact](https://github.com/GoodWhite1234/SelfArk/actions/runs/52958877046). A public release asset is not available. Do not substitute an untested local APK or overwrite the tested tag.
