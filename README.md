@@ -23,6 +23,14 @@ SelfArk lets you keep a record on your own phone. The motto is about your contro
 
 [AI Hotel · The freedom to leave](docs/SelfArk-AI-Hotel.md) — The SelfArk declaration and full English lyrics.
 
+## Where did this memory lead?
+
+**0.5.0 development update:** The memory layers and LEADS_TO source candidate has passed host regression and migration tests, including 10,000 tags on one memory. Android runtime testing is in progress; the public APK remains 0.4.1-test.
+
+A bike ride might lead to a fitness plan, then to bodybuilding and a new interest in aesthetics. **LEADS_TO** connects specific tag assignments that you confirm, not every memory with the same label. Follow direct and indirect developments, reverse the path, or recover what you knew at a past point in time. Five independent memory layers enrich the original record without duplicating its text. New attributes never overwrite its original meaning.
+
+[Explore the 0.5.0 source and README](https://github.com/GoodWhite1234/SelfArk/tree/feature/layers-taglinks-050) · [Memory Layers](https://github.com/GoodWhite1234/SelfArk/blob/feature/layers-taglinks-050/docs/SelfArk-Layers.md) · [LEADS_TO and Multi-Tag Memory](https://github.com/GoodWhite1234/SelfArk/blob/feature/layers-taglinks-050/docs/SelfArk-TagLinks.md) · [Verification report](https://github.com/GoodWhite1234/SelfArk/blob/feature/layers-taglinks-050/docs/SelfArk-050-Test.md)
+
 ## Three perspectives on one experience
 
 | Perspective | A fictional example |
